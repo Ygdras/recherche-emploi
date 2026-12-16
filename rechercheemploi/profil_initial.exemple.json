@@ -1,0 +1,14 @@
+{
+  "nom": "Prénom Nom",
+  "adresse": "Ville ou adresse complète",
+  "transport": "Transports en commun",
+  "mots_cles": "assistant administratif; agent d'accueil",
+  "rayon_km": 25,
+  "trajet_max_min": 60,
+  "contrats": ["CDI", "CDD"],
+  "salaire_mode": "Au moins le SMIC",
+  "smtp_server": "smtp.gmail.com",
+  "smtp_port": 587,
+  "smtp_email": "",
+  "competences": "l'accueil du public, la gestion administrative et la saisie de données (Pack Office)"
+}

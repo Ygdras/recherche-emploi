@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+build/
+dist/
+*.spec
+donnees_test/
+
+# Données personnelles : jamais sur GitHub
+*.sqlite
+reglages.json
+rechercheemploi/profil_initial.json
+*.log
+derniere_recherche_auto.json

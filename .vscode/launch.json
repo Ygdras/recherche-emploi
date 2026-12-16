@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Lancer Recherche Emploi",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/lancer.py",
+      "console": "integratedTerminal",
+      "env": { "RECHERCHE_EMPLOI_DIR": "${workspaceFolder}/donnees_test" }
+    },
+    {
+      "name": "Lancer avec mes vraies données",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/lancer.py",
+      "console": "integratedTerminal"
+    }
+  ]
+}
