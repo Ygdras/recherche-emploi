@@ -17,5 +17,7 @@
     d'utilisation, risque de bannissement) : seulement API officielles, alertes e-mail, liens collés ;
   - la lettre par l'IA (`redaction_ia.py`) reste facultative et n'est qu'un brouillon dans la fenêtre de
     candidature : elle ne déclenche jamais d'envoi ;
+  - Adzuna : chaque appel passe par `adzuna.Quota` (jamais de dépassement, 20 appels/min au plus) ; chaque
+    utilisateur a sa propre clé, jamais de clé dans le code ;
   - rythme raisonnable des requêtes (voir `verification.py`, `geo.py`).
 - Ne jamais committer `reglages.json`, `offres.sqlite` ni des clés.

@@ -84,7 +84,7 @@ def test_recherche_automatique_repere_les_nouvelles(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     base = Stockage(tmp_path / "t.sqlite")
     base.enregistrer([_o("Ancienne")])
-    monkeypatch.setattr(recherche, "lancer", lambda r, journal=print, stop=None: [_o("Nouvelle"), _o("Ancienne")])
+    monkeypatch.setattr(recherche, "lancer", lambda r, journal=print, stop=None, **k: [_o("Nouvelle"), _o("Ancienne")])
     resume = automatique.executer(dict(config.DEFAULTS), base)
     assert [n["titre"] for n in resume["nouvelles"]] == ["Nouvelle"]
     assert automatique.dernier_resume()["retenues"] == 2
@@ -161,3 +161,69 @@ def test_config_sans_profil_initial(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "PROFIL_INITIAL", tmp_path / "absent.json")
     monkeypatch.setattr(config, "SETTINGS_FILE", tmp_path / "reglages.json")
     assert config.load() == config.DEFAULTS
+
+
+class _FausseReponse:
+    def __init__(self, code=200, n=50):
+        self.status_code, self.ok, self._n = code, code == 200, n
+
+    def json(self):
+        return {"count": 1234, "results": [{"id": i, "title": f"Poste {i}"} for i in range(self._n)]}
+
+
+def test_quota_adzuna(monkeypatch, tmp_path):
+    from datetime import datetime, timedelta
+    from rechercheemploi.sources import adzuna
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    heure = [datetime(2026, 12, 18, 10, 0)]
+    q = adzuna.Quota({"adzuna_limite_jour": 3}, maintenant=lambda: heure[0])
+    for _ in range(3):
+        q.noter()
+    assert q.utilises()["jour"] == 3 and q.restant() == 0
+    heure[0] += timedelta(days=1)  # le lendemain, le quota du jour repart
+    assert q.restants()["jour"] == 3 and q.utilises()["mois"] == 3
+    assert "aujourd'hui 0 / 3" in q.texte()
+
+
+def test_recherche_adzuna_econome(monkeypatch, tmp_path):
+    from rechercheemploi.sources import adzuna
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    appels = []
+
+    def get(url, params, timeout):
+        appels.append(dict(params))
+        return _FausseReponse()
+    monkeypatch.setattr(adzuna.requests, "get", get)
+    offres = adzuna.rechercher("id", "cle", "accueil", "Bobigny", 20, jours_max=3, pause=0)
+    assert len(appels) == adzuna.PAGES_MAX and len(offres) == 100
+    assert appels[0]["max_days_old"] == 3 and appels[0]["sort_by"] == "date"
+    assert adzuna.Quota().utilises()["jour"] == 2
+
+
+def test_recherche_adzuna_quota_et_refus(monkeypatch, tmp_path):
+    from rechercheemploi.sources import adzuna
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(adzuna.requests, "get", lambda url, params, timeout: _FausseReponse())
+    messages = []
+    q = adzuna.Quota({"adzuna_limite_jour": 1})
+    offres = adzuna.rechercher("id", "cle", "accueil", quota=q, journal=messages.append, pause=0)
+    assert len(offres) == 50 and "Quota Adzuna atteint" in messages[0]  # 1 seul appel autorisé
+    # 429 : arrêt propre ; 400 : nouvel essai sans les paramètres d'économie
+    monkeypatch.setattr(adzuna.requests, "get", lambda url, params, timeout: _FausseReponse(429))
+    assert adzuna.rechercher("id", "cle", "x", journal=messages.append, pause=0) == []
+    vus = []
+
+    def get400(url, params, timeout):
+        vus.append(dict(params))
+        return _FausseReponse(400 if "sort_by" in params else 200, n=3)
+    monkeypatch.setattr(adzuna.requests, "get", get400)
+    assert len(adzuna.rechercher("id", "cle", "x", pause=0)) == 3 and "sort_by" not in vus[-1]
+
+
+def test_recherche_du_matin_seulement_nouveautes(monkeypatch, tmp_path):
+    from rechercheemploi import automatique
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    vu = {}
+    monkeypatch.setattr(recherche, "lancer", lambda r, journal=print, **k: vu.update(k) or [])
+    automatique.executer(dict(config.DEFAULTS), Stockage(tmp_path / "t.sqlite"))
+    assert vu["jours_max"] == 3

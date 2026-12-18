@@ -33,7 +33,7 @@ def executer(reglages: dict | None = None, base: Stockage | None = None) -> dict
         reglages = reglages or config.load()
         base = base or Stockage()
         deja = base.cles()
-        offres = recherche.lancer(reglages, journal=lignes_journal.append)
+        offres = recherche.lancer(reglages, journal=lignes_journal.append, jours_max=3)  # seulement les nouveautés
         base.enregistrer(offres)
         nouvelles = [o for o in offres if o.cle not in deja]  # déjà triées par score
         resume["retenues"] = len(offres)

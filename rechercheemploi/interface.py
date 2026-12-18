@@ -10,12 +10,12 @@ from tkinter import ttk, filedialog, messagebox
 
 from . import config, candidature, excel, recherche, verification, cv, automatique, redaction_ia, geo, liens, __version__
 from .models import Offre
-from .sources import linkedin, francetravail
+from .sources import linkedin, francetravail, adzuna
 from .stockage import Stockage, STATUTS
 
 LIENS_AIDE = {
-    "France Travail": "https://francetravail.io/data/api/offres-emploi",
-    "Adzuna": "https://developer.adzuna.com/signup",
+    "Adzuna (gratuit, pour les particuliers)": "https://developer.adzuna.com/signup",
+    "France Travail (organismes seulement)": "https://francetravail.io/data/api/offres-emploi",
     "Navitia": "https://navitia.io/inscription",
     "Mot de passe d'application Gmail": "https://myaccount.google.com/apppasswords",
     "Clé Anthropic (lettre par l'IA, payant)": "https://console.anthropic.com/settings/keys",
@@ -57,6 +57,7 @@ class App(tk.Tk):
         self.barre.pack(side="right")
 
         self.rafraichir()
+        self._maj_quota()
         resume = automatique.dernier_resume()
         if resume:
             self.journal.insert("end", automatique.texte_resume(resume) + "\n")
@@ -66,10 +67,7 @@ class App(tk.Tk):
         self.after(600, self._rappels)
         if not (self.reglages["ft_client_id"] or self.reglages["adzuna_app_id"]):
             self.onglets.select(self.cadre_param)
-            self.after(800, lambda: messagebox.showinfo(
-                "Bienvenue", "Première utilisation : renseignez votre profil et au moins une clé "
-                "(France Travail ou Adzuna) dans l'onglet Paramètres. Les liens pour créer les clés gratuites "
-                "sont en bas de l'onglet."))
+            self.after(800, lambda: self._aide_adzuna(bienvenue=True))
 
     # ------------------------------------------------------------------ outils
     def _tache(self, fonction, fin=None):
@@ -202,6 +200,8 @@ class App(tk.Tk):
         b.pack(fill="x", padx=(0, 6), pady=8)
         ttk.Button(b, text="Lancer la recherche", style="Gros.TButton", command=self.lancer_recherche).pack(side="left")
         ttk.Button(b, text="Arrêter", command=lambda: setattr(self, "_stop", True)).pack(side="left", padx=6)
+        self.lbl_quota = ttk.Label(parent, foreground="#666")
+        self.lbl_quota.pack(anchor="w", padx=(0, 6), pady=(0, 6))
 
         sites = ttk.LabelFrame(parent, text="Chercher aussi sur (sans compte)", padding=8)
         sites.pack(fill="x", padx=(0, 6))
@@ -304,6 +304,7 @@ class App(tk.Tk):
             offres, nouvelles = res
             self.log(f"✔ Terminé : {len(offres)} offres retenues, dont {nouvelles} nouvelles.")
             self.rafraichir()
+            self._maj_quota()
 
         self._tache(travail, fin)
 
@@ -827,11 +828,17 @@ class App(tk.Tk):
         champ(s, "competences", "Mes compétences (phrase pour la lettre) :", 4, largeur=80)
 
         s = section("Sources d'offres (clés gratuites)")
-        champ(s, "ft_client_id", "France Travail - identifiant client :", 0, largeur=60)
-        champ(s, "ft_client_secret", "France Travail - clé secrète :", 1, secret=True, largeur=60)
-        champ(s, "adzuna_app_id", "Adzuna - App ID :", 2)
-        champ(s, "adzuna_app_key", "Adzuna - App Key :", 3, secret=True)
+        champ(s, "adzuna_app_id", "Adzuna - App ID :", 0)
+        champ(s, "adzuna_app_key", "Adzuna - App Key :", 1, secret=True)
+        champ(s, "ft_client_id", "France Travail (organismes) - identifiant :", 2, largeur=60)
+        champ(s, "ft_client_secret", "France Travail (organismes) - clé secrète :", 3, secret=True, largeur=60)
         champ(s, "navitia_key", "Navitia (trajets en transports en commun, facultatif) :", 4, secret=True, largeur=60)
+        bz = ttk.Frame(s)
+        bz.grid(row=5, column=0, columnspan=3, sticky="w", pady=(6, 0))
+        ttk.Button(bz, text="Comment obtenir ma clé Adzuna ?", command=self._aide_adzuna).pack(side="left")
+        ttk.Button(bz, text="Tester ma clé Adzuna", command=self._tester_adzuna).pack(side="left", padx=6)
+        self.lbl_quota_param = ttk.Label(s, foreground="#555")
+        self.lbl_quota_param.grid(row=6, column=0, columnspan=3, sticky="w", pady=(4, 0))
 
         s = section("Envoi des e-mails")
         champ(s, "smtp_email", "Mon adresse e-mail :", 0)
@@ -887,6 +894,76 @@ class App(tk.Tk):
 
         ttk.Button(f, text="Enregistrer les paramètres", style="Gros.TButton", command=self._sauver).pack(anchor="e", pady=8)
 
+    # ---- Adzuna : quota et aide
+    def _maj_quota(self):
+        q = adzuna.Quota(self.reglages)
+        if self.reglages.get("adzuna_app_id"):
+            self.lbl_quota.config(text=f"Quota Adzuna restant aujourd'hui : {q.restants()['jour']}")
+        else:
+            self.lbl_quota.config(text="Pas de clé Adzuna : voir Paramètres.")
+        self.lbl_quota_param.config(text=q.texte() + "  (chaque utilisateur a son propre quota)")
+
+    def _tester_adzuna(self):
+        app_id, app_key = self.v_p["adzuna_app_id"].get().strip(), self.v_p["adzuna_app_key"].get().strip()
+        if not (app_id and app_key):
+            messagebox.showinfo("Adzuna", "Collez d'abord l'App ID et l'App Key.")
+            return
+        quota = adzuna.Quota(self.reglages)
+
+        def fin(texte):
+            self._maj_quota()
+            self.statut.set(texte)
+            messagebox.showinfo("Test de la clé Adzuna", texte)
+
+        self.statut.set("Test de la clé Adzuna…")
+        self._tache(lambda: adzuna.tester(app_id, app_key, quota), fin)
+
+    def _aide_adzuna(self, bienvenue=False):
+        w = tk.Toplevel(self)
+        w.title("Obtenir ma clé Adzuna (gratuite)")
+        w.geometry("720x660")
+        w.transient(self)
+        b = ttk.Frame(w, padding=8)
+        b.pack(side="bottom", fill="x")
+        t = tk.Text(w, wrap="word", font=("Segoe UI", 10), padx=14, pady=12, relief="flat", background="#FAFAFA")
+        sb = ttk.Scrollbar(w, orient="vertical", command=t.yview)
+        t.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        t.pack(fill="both", expand=True)
+        t.tag_configure("h", font=("Segoe UI", 13, "bold"), spacing3=8)
+        t.tag_configure("b", font=("Segoe UI", 10, "bold"))
+        if bienvenue:
+            t.insert("end", "Bienvenue !\n", "h")
+            t.insert("end", "Pour que les offres arrivent dans le programme, il faut une clé Adzuna. "
+                     "Elle est gratuite, ouverte aux particuliers, et se crée en 2 minutes. Ce n'est pas un compte "
+                     "de candidat : seulement un code qui identifie le programme. Pensez aussi à remplir votre "
+                     "profil dans l'onglet Paramètres.\n\n")
+        t.insert("end", "Créer ma clé Adzuna\n", "h")
+        etapes = [
+            ("Ouvrez la page d'inscription", " avec le bouton en bas de cette fenêtre (developer.adzuna.com)."),
+            ("User Information :", " choisissez un nom d'utilisateur, votre e-mail et un mot de passe."),
+            ("Contact Details :", " « Organisation/Group Name » : votre nom (ex. « Particulier - Prénom Nom ») ; "
+             "« Organisation/Group website » : l'adresse du programme sur GitHub ou n'importe quel site à vous ; "
+             "« Your application » : Personal job search ; « Average Monthly Visitors » : N/A ; "
+             "« Primary Geographic Market » : Europe ; « Primary Industry » : Career Services."),
+            ("Acceptez les conditions", " puis validez. Connectez-vous ensuite (Login) : votre compte affiche "
+             "l'« app_id » et l'« app_key »."),
+            ("Collez-les ici", " dans Paramètres → Sources d'offres (Adzuna - App ID et App Key), cliquez sur "
+             "« Tester ma clé Adzuna », puis sur « Enregistrer les paramètres »."),
+        ]
+        for i, (gras, reste) in enumerate(etapes, 1):
+            t.insert("end", f"{i}. {gras}", "b")
+            t.insert("end", reste + "\n\n")
+        t.insert("end", "Bon à savoir\n", "h")
+        t.insert("end", "• Le quota gratuit est d'environ 250 appels par jour et 2 500 par mois, par personne "
+                 "(le chiffre exact est sur votre compte Adzuna). Une recherche en utilise 5 à 10, la recherche "
+                 "du matin environ 5 : le programme compte les appels et s'arrête avant la limite.\n"
+                 "• Ne partagez pas votre clé : chaque utilisateur du programme crée la sienne.\n")
+        t.config(state="disabled")
+        ttk.Button(b, text="Ouvrir la page d'inscription Adzuna", style="Gros.TButton",
+                   command=lambda: webbrowser.open("https://developer.adzuna.com/signup")).pack(side="left")
+        ttk.Button(b, text="Fermer", command=w.destroy).pack(side="right")
+
     def _maj_lbl_auto(self):
         etat = (f"✔ Activée, chaque jour à {self.reglages['auto_heure']}." if automatique.est_planifiee()
                 else "Désactivée.")
@@ -900,7 +977,7 @@ class App(tk.Tk):
             messagebox.showerror("Heure", str(e))
             return
         if not (self.reglages["ft_client_id"] or self.reglages["adzuna_app_id"]):
-            messagebox.showwarning("Recherche automatique", "Ajoutez d'abord une clé France Travail ou Adzuna, "
+            messagebox.showwarning("Recherche automatique", "Ajoutez d'abord une clé Adzuna (ou France Travail), "
                                    "puis cliquez sur « Enregistrer les paramètres ».")
             return
         self.reglages["auto_heure"] = f"{h:02d}:{m:02d}"

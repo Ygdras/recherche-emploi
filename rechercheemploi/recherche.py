@@ -4,7 +4,7 @@ from .models import Offre
 from .sources import francetravail, adzuna
 
 
-def lancer(reglages: dict, journal=print, stop=lambda: False) -> list[Offre]:
+def lancer(reglages: dict, journal=print, stop=lambda: False, jours_max: int = 30) -> list[Offre]:
     mots_cles = reglages["mots_cles"].strip()
     if not mots_cles:
         raise ValueError("Indiquez au moins un métier ou un mot-clé dans Paramètres.")
@@ -12,6 +12,8 @@ def lancer(reglages: dict, journal=print, stop=lambda: False) -> list[Offre]:
     if reglages["adresse"] and not depart:
         journal("⚠ Adresse de départ introuvable : pas de calcul de trajet.")
     offres: list[Offre] = []
+    quota = adzuna.Quota(reglages)
+    avant = quota.utilises()["jour"]
     for terme in [t.strip() for t in mots_cles.split(";") if t.strip()]:
         if reglages["ft_client_id"] and reglages["ft_client_secret"]:
             journal(f"France Travail : « {terme} »…")
@@ -26,15 +28,21 @@ def lancer(reglages: dict, journal=print, stop=lambda: False) -> list[Offre]:
             journal(f"Adzuna : « {terme} »…")
             try:
                 r = adzuna.rechercher(reglages["adzuna_app_id"], reglages["adzuna_app_key"], terme,
-                                      depart["ville"] if depart else "", reglages["rayon_km"])
+                                      depart["ville"] if depart else "", reglages["rayon_km"],
+                                      jours_max=jours_max, quota=quota, journal=journal)
                 journal(f"  {len(r)} offres")
                 offres += r
             except Exception as e:
                 journal(f"  ✖ {e}")
         if stop():
             break
+    if reglages["adzuna_app_id"] and reglages["adzuna_app_key"]:
+        utilises = quota.utilises()["jour"] - avant
+        r = quota.restants()
+        journal(f"Adzuna : {utilises} appel(s) utilisé(s), il en reste {r['jour']} aujourd'hui "
+                f"et {r['mois']} ce mois-ci.")
     if not (reglages["ft_client_id"] or reglages["adzuna_app_id"]):
-        raise ValueError("Aucune source configurée : ajoutez vos clés France Travail et/ou Adzuna dans Paramètres.")
+        raise ValueError("Aucune source configurée : ajoutez votre clé Adzuna (gratuite) dans Paramètres.")
 
     uniques = {}
     for o in offres:  # supprime les doublons (même titre + même entreprise)

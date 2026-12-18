@@ -17,7 +17,7 @@ Programme Windows gratuit, en français, pour chercher un emploi et suivre ses c
 
 Il permet de :
 
-- **chercher des offres** sur France Travail et Adzuna (API officielles gratuites) à partir de mots-clés et du CV ;
+- **chercher des offres** sur Adzuna (et France Travail pour les organismes qui ont accès à son API) à partir de mots-clés et du CV ;
 - ouvrir la même recherche **sans compte** sur Indeed, HelloWork, LinkedIn, Welcome to the Jungle et le site France Travail ;
 - **filtrer** par distance, temps de trajet réel (voiture, transports en commun, vélo, à pied), type de contrat
   et salaire (*peu importe*, *au moins le SMIC*, *minimum* ou *tranche min - max*, par mois ou par an) ;
@@ -47,16 +47,30 @@ Un compte ou une adresse e-mail ne sert qu'**au moment de postuler**.
 - Les boutons **« Chercher aussi sur (sans compte) »** ouvrent la recherche toute prête (métier + ville) dans votre
   navigateur. Rien n'est installé ni demandé.
 - Pour que les offres arrivent **dans la liste du programme** (avec score, temps de trajet, recherche du matin),
-  il faut une **clé France Travail** : ce n'est pas un compte personnel, seulement un code gratuit qui identifie le
-  programme auprès du service officiel des offres. Chaque personne crée la sienne (5 minutes, une seule fois) ;
+  il faut une **clé Adzuna** : ce n'est pas un compte de candidat, seulement un code gratuit qui identifie le
+  programme auprès du service d'offres. Chaque personne crée la sienne (2 minutes, une seule fois) ;
   les clés ne sont jamais publiées sur GitHub.
+
+## Clé Adzuna : une par personne
+
+Les offres arrivent dans le programme grâce à **Adzuna** (gratuit, ouvert aux particuliers) :
+
+1. Dans **Paramètres → Sources d'offres**, cliquez sur **« Comment obtenir ma clé Adzuna ? »** et suivez les étapes
+   (inscription sur developer.adzuna.com, choisir *Personal job search*).
+2. Collez l'*App ID* et l'*App Key*, cliquez sur **« Tester ma clé Adzuna »**, puis **Enregistrer les paramètres**.
+
+Le quota gratuit est d'environ **250 appels par jour et 2 500 par mois, par personne** (le chiffre exact est
+sur votre compte Adzuna). Le programme compte chaque appel, n'en fait jamais plus de 20 par minute et s'arrête
+avant la limite : une recherche en utilise 5 à 10, la recherche du matin (seulement les offres des 3 derniers
+jours) environ 5. Le quota restant s'affiche sous « Lancer la recherche ».
+**Ne partagez pas votre clé** : chaque personne qui utilise le programme crée la sienne, et a donc son propre quota.
 
 ## Clés gratuites à créer
 
 | Service | Pourquoi | Où |
 |---|---|---|
-| **France Travail** (indispensable) | Offres France Travail | https://francetravail.io → *Se connecter* → *Créer une application* → cocher l'API **« Offres d'emploi v2 »**. Copier l'*identifiant client* et la *clé secrète*. |
-| **Adzuna** (conseillé) | Offres Indeed, HelloWork, sites d'entreprises… | https://developer.adzuna.com/signup → *App ID* et *App Key* |
+| **Adzuna** (conseillé, ouvert aux particuliers) | Offres de nombreux sites d'emploi et d'entreprises en France | https://developer.adzuna.com/signup → inscription gratuite, l'*App ID* et l'*App Key* sont donnés tout de suite. |
+| **France Travail** (organismes seulement) | Offres France Travail | Depuis fin 2026, l'API « Offres d'emploi » n'est plus en libre-service et **n'est pas accessible aux particuliers** (formulaire réservé aux entreprises, associations et administrations, avec SIRET). Si vous en avez une, collez l'*identifiant client* et la *clé secrète*. Sinon, utilisez Adzuna et le bouton « France Travail » de *Chercher aussi sur*. |
 | **Navitia** (facultatif) | Temps de trajet exacts en transports en commun | https://navitia.io/inscription. Sans clé, le temps est estimé (affiché avec `~`). |
 | **Anthropic** (facultatif, payant) | Lettre de motivation rédigée par l'IA pour chaque offre | https://console.anthropic.com → *Billing* (ajouter quelques euros de crédit) puis *API Keys* → *Create Key*. Quelques centimes par lettre. |
 | **Gmail : mot de passe d'application** | Envoyer les candidatures | Activer la validation en 2 étapes, puis https://myaccount.google.com/apppasswords. **Ne jamais mettre le vrai mot de passe Gmail.** |
