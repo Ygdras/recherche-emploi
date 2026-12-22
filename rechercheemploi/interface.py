@@ -1,17 +1,26 @@
 """Fenêtre principale du programme."""
 import os
 import queue
+import re
 import threading
 import tkinter as tk
 import webbrowser
 from datetime import date, timedelta
 from pathlib import Path
-from tkinter import ttk, filedialog, messagebox
+from PIL import ImageTk
+from tkinter import ttk, filedialog, messagebox, simpledialog
 
-from . import config, candidature, excel, recherche, verification, cv, automatique, redaction_ia, geo, liens, __version__
+from . import config, candidature, excel, recherche, verification, cv, automatique, pertinence, redaction_ia, geo, liens, \
+    couleurs, itineraire, __version__
+from .carte import Carte
 from .models import Offre
-from .sources import linkedin, francetravail, adzuna
+from .sources import linkedin, francetravail, francetravail_site, adzuna, bot, choisir_service_public, meteojob
 from .stockage import Stockage, STATUTS
+from .widgets import FiltreScore, InfoBulle, ordonner
+
+# ces sources ne donnent que la commune : le trajet s'arrête à son centre
+COMMUNE_SEULE = (francetravail_site.SOURCE, choisir_service_public.SOURCE, meteojob.SOURCE, "Manuel", "LinkedIn")
+DECROISSANT_D_ABORD = ("score", "salaire", "candidature", "relance")  # premier clic : le meilleur ou le plus récent
 
 LIENS_AIDE = {
     "Adzuna (gratuit, pour les particuliers)": "https://developer.adzuna.com/signup",
@@ -28,6 +37,7 @@ class App(tk.Tk):
         self.title(f"Recherche Emploi {__version__}")
         self.geometry("1400x820")
         self.minsize(1150, 640)
+        premier_lancement = not config.SETTINGS_FILE.exists()
         self.reglages = config.load()
         self.base = Stockage()
         self.q = queue.Queue()
@@ -40,7 +50,16 @@ class App(tk.Tk):
         elif "clam" in style.theme_names():
             style.theme_use("clam")
         style.configure("Treeview", rowheight=24)
+        style.layout("Score.Treeview.Item", [("Treeitem.padding", {"sticky": "nswe", "children": [
+            ("Treeitem.image", {"side": "left", "sticky": ""})]})])  # sans la place réservée à la flèche « déplier »
         style.configure("Gros.TButton", font=("Segoe UI", 11, "bold"), padding=8)
+
+        self.statut = tk.StringVar(value="Prêt.")
+        bas = ttk.Frame(self)  # placée en premier : elle reste visible même dans une petite fenêtre
+        bas.pack(side="bottom", fill="x", padx=6, pady=(0, 6))
+        ttk.Label(bas, textvariable=self.statut).pack(side="left")
+        self.barre = ttk.Progressbar(bas, length=220, mode="determinate")
+        self.barre.pack(side="right")
 
         self.onglets = ttk.Notebook(self)
         self.onglets.pack(fill="both", expand=True, padx=6, pady=6)
@@ -48,13 +67,6 @@ class App(tk.Tk):
         self._onglet_candidatures()
         self._onglet_linkedin()
         self._onglet_parametres()
-
-        self.statut = tk.StringVar(value="Prêt.")
-        bas = ttk.Frame(self)
-        bas.pack(fill="x", padx=6, pady=(0, 6))
-        ttk.Label(bas, textvariable=self.statut).pack(side="left")
-        self.barre = ttk.Progressbar(bas, length=220, mode="determinate")
-        self.barre.pack(side="right")
 
         self.rafraichir()
         self._maj_quota()
@@ -65,7 +77,7 @@ class App(tk.Tk):
                 self.journal.insert("end", "Les nouvelles offres du jour sont en gras dans la liste.\n")
         self.after(150, self._pomper)
         self.after(600, self._rappels)
-        if not (self.reglages["ft_client_id"] or self.reglages["adzuna_app_id"]):
+        if premier_lancement and not self.reglages["adzuna_app_id"]:
             self.onglets.select(self.cadre_param)
             self.after(800, lambda: self._aide_adzuna(bienvenue=True))
 
@@ -98,6 +110,8 @@ class App(tk.Tk):
                 elif msg[0] == "prog":
                     self.barre["maximum"] = msg[2]
                     self.barre["value"] = msg[1]
+                elif msg[0] == "trajet":
+                    self._trajet_recu(*msg[1:])
                 elif msg[0] == "fin":
                     self._occupe = False
                     self.barre["value"] = 0
@@ -150,19 +164,24 @@ class App(tk.Tk):
 
         ttk.Label(crit, text="Métiers / mots-clés (plusieurs : séparer par ; ) :").grid(row=0, column=0, columnspan=2, sticky="w")
         ttk.Entry(crit, textvariable=self.v_mots, width=42).grid(row=1, column=0, columnspan=2, sticky="we", pady=(0, 6))
-        ttk.Label(crit, text="Distance max (km) :").grid(row=2, column=0, sticky="w")
-        ttk.Spinbox(crit, from_=0, to=200, increment=5, textvariable=self.v_rayon, width=7).grid(row=2, column=1, sticky="w")
-        ttk.Label(crit, text="Trajet max (min) :").grid(row=3, column=0, sticky="w")
-        ttk.Spinbox(crit, from_=0, to=240, increment=5, textvariable=self.v_trajet, width=7).grid(row=3, column=1, sticky="w")
-        ttk.Label(crit, text="Transport :").grid(row=4, column=0, sticky="w")
+        self.v_exclus = tk.StringVar(value=self.reglages.get("mots_exclus", ""))
+        ttk.Label(crit, text="Mots à exclure du titre (ex. : commercial; nuit) :").grid(row=2, column=0, columnspan=2,
+                                                                                    sticky="w")
+        ttk.Entry(crit, textvariable=self.v_exclus, width=42).grid(row=3, column=0, columnspan=2, sticky="we", pady=(0, 6))
+        self.v_exclus.trace_add("write", lambda *a: self._maj_exclus())
+        ttk.Label(crit, text="Distance max (km) :").grid(row=4, column=0, sticky="w")
+        ttk.Spinbox(crit, from_=0, to=200, increment=5, textvariable=self.v_rayon, width=7).grid(row=4, column=1, sticky="w")
+        ttk.Label(crit, text="Trajet max (min) :").grid(row=5, column=0, sticky="w")
+        ttk.Spinbox(crit, from_=0, to=240, increment=5, textvariable=self.v_trajet, width=7).grid(row=5, column=1, sticky="w")
+        ttk.Label(crit, text="Transport :").grid(row=6, column=0, sticky="w")
         ttk.Combobox(crit, textvariable=self.v_transport, values=config.TRANSPORTS, state="readonly",
-                     width=22).grid(row=4, column=1, sticky="w", pady=2)
+                     width=22).grid(row=6, column=1, sticky="w", pady=2)
 
-        ttk.Label(crit, text="Salaire :").grid(row=5, column=0, sticky="w", pady=(6, 0))
+        ttk.Label(crit, text="Salaire :").grid(row=7, column=0, sticky="w", pady=(6, 0))
         ttk.Combobox(crit, textvariable=self.v_sal_mode, values=config.MODES_SALAIRE, state="readonly",
-                     width=20).grid(row=5, column=1, sticky="w", pady=(6, 0))
+                     width=20).grid(row=7, column=1, sticky="w", pady=(6, 0))
         sf = ttk.Frame(crit)
-        sf.grid(row=6, column=0, columnspan=2, sticky="w", pady=2)
+        sf.grid(row=8, column=0, columnspan=2, sticky="w", pady=2)
         self.lbl_de = ttk.Label(sf, text="de")
         self.sp_min = ttk.Spinbox(sf, from_=0, to=200000, increment=100, textvariable=self.v_sal_min, width=7)
         self.lbl_a = ttk.Label(sf, text="à")
@@ -172,16 +191,16 @@ class App(tk.Tk):
         for w in (self.lbl_de, self.sp_min, self.lbl_a, self.sp_max, self.cb_unite):
             w.pack(side="left", padx=1)
         self.lbl_smic = ttk.Label(crit, foreground="#555")
-        self.lbl_smic.grid(row=7, column=0, columnspan=2, sticky="w")
+        self.lbl_smic.grid(row=9, column=0, columnspan=2, sticky="w")
         ttk.Checkbutton(crit, text="Garder les offres sans salaire indiqué", variable=self.v_inconnu).grid(
-            row=8, column=0, columnspan=2, sticky="w")
+            row=10, column=0, columnspan=2, sticky="w")
         self.v_sal_mode.trace_add("write", lambda *a: self._maj_salaire())
         self.v_sal_unite.trace_add("write", lambda *a: self._maj_salaire())
         self._maj_salaire()
 
-        ttk.Label(crit, text="Contrats acceptés :").grid(row=9, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        ttk.Label(crit, text="Contrats acceptés :").grid(row=11, column=0, columnspan=2, sticky="w", pady=(6, 0))
         cf = ttk.Frame(crit)
-        cf.grid(row=10, column=0, columnspan=2, sticky="w")
+        cf.grid(row=12, column=0, columnspan=2, sticky="w")
         for i, (c, v) in enumerate(self.v_contrats.items()):
             ttk.Checkbutton(cf, text=c, variable=v).grid(row=i // 3, column=i % 3, sticky="w", padx=(0, 10))
         crit.columnconfigure(1, weight=1)
@@ -209,6 +228,9 @@ class App(tk.Tk):
             ttk.Button(sites, text=nom, command=lambda n=nom: self._ouvrir_site(n)).grid(
                 row=i // 2, column=i % 2, sticky="we", padx=2, pady=2)
         sites.columnconfigure((0, 1), weight=1)
+        self.v_ouvrir_sites = tk.BooleanVar(value=bool(self.reglages.get("ouvrir_sites")))
+        ttk.Checkbutton(sites, text="Les ouvrir aussi à chaque recherche", variable=self.v_ouvrir_sites).grid(
+            row=len(liens.SITES), column=0, columnspan=2, sticky="w", padx=2)
 
         self.journal = tk.Text(parent, height=6, width=40, wrap="word", font=("Consolas", 9))
         self.journal.pack(fill="both", expand=True, padx=(0, 6), pady=(8, 0))
@@ -232,6 +254,11 @@ class App(tk.Tk):
             txt = f"≥ {smic:,.0f} € brut / mois".replace(",", " ")
         self.lbl_smic.config(text=txt)
 
+    def _maj_exclus(self):
+        self.reglages["mots_exclus"] = self.v_exclus.get()  # effet immédiat sur la liste, enregistré à la recherche
+        if hasattr(self, "arbre"):
+            self.rafraichir()
+
     def _maj_lbl_cv(self):
         p = self.reglages.get("cv_path")
         self.lbl_cv.config(text=f"📄 {Path(p).name}" if p and Path(p).exists()
@@ -249,7 +276,7 @@ class App(tk.Tk):
         self._maj_lbl_cv()
         self.statut.set(f"CV joint : {Path(chemin).name}" if chemin else "CV retiré.")
 
-    def _ouvrir_site(self, nom):
+    def _ouvrir_site(self, *noms):
         termes = [t.strip() for t in self.v_mots.get().split(";") if t.strip()]
         if not termes:
             messagebox.showinfo("Recherche", "Indiquez d'abord un métier ou un mot-clé.")
@@ -266,11 +293,13 @@ class App(tk.Tk):
             except Exception:  # noqa: BLE001 - sans Internet on ouvre quand même, sans lieu précis
                 lieu = {}
             ville = lieu.get("ville") or adresse
-            webbrowser.open(liens.liens_recherche(termes[0], ville, rayon, lieu.get("insee", ""))[nom])
+            adresses = liens.liens_recherche(termes[0], ville, rayon, lieu.get("insee", ""))
+            for nom in noms:
+                webbrowser.open(adresses[nom])
 
         threading.Thread(target=ouvrir, daemon=True).start()
         if len(termes) > 1:
-            self.statut.set(f"{nom} : recherche « {termes[0]} » (le premier mot-clé de la liste).")
+            self.statut.set(f"{', '.join(noms)} : recherche « {termes[0]} » (le premier mot-clé de la liste).")
 
     def _lire_criteres(self):
         r = self.reglages
@@ -280,6 +309,7 @@ class App(tk.Tk):
                      salaire_min=int(self.v_sal_min.get()), salaire_max=int(self.v_sal_max.get()),
                      trajet_max_min=int(self.v_trajet.get()),
                      transport=self.v_transport.get(), garder_salaire_inconnu=self.v_inconnu.get(),
+                     mots_exclus=self.v_exclus.get(), ouvrir_sites=self.v_ouvrir_sites.get(),
                      contrats=[c for c, v in self.v_contrats.items() if v.get()])
         except (tk.TclError, ValueError):
             messagebox.showerror("Valeur incorrecte", "La distance, le salaire et le trajet doivent être des nombres.")
@@ -291,14 +321,23 @@ class App(tk.Tk):
         return True
 
     def lancer_recherche(self):
+        if not self.v_mots.get().strip() and not self._proposer_termes():
+            return
         if not self._lire_criteres():
+            return
+        if self._occupe:
+            messagebox.showwarning("Patience", "Une opération est déjà en cours.")
             return
         self.journal.delete("1.0", "end")
         reg = dict(self.reglages)
+        if reg["ouvrir_sites"]:
+            self._ouvrir_site(*(n for n in liens.SITES if n != "France Travail" or not (reg["ft_site"] or reg["ft_client_id"])))
 
         def travail():
-            offres = recherche.lancer(reg, journal=self.log, stop=lambda: self._stop)
-            return offres, self.base.enregistrer(offres)
+            offres = recherche.lancer(reg, journal=self.log, stop=lambda: self._stop, avis_ia=self.base.avis_ia())
+            nouvelles = self.base.enregistrer(offres)
+            self._recalculer_anciennes(reg, {o.cle for o in offres})
+            return offres, nouvelles
 
         def fin(res):
             offres, nouvelles = res
@@ -307,6 +346,29 @@ class App(tk.Tk):
             self._maj_quota()
 
         self._tache(travail, fin)
+
+    def _proposer_termes(self) -> bool:
+        """Mots-clés vides : propose les métiers du CV, modifiables. Faux si l'utilisateur annule."""
+        texte = recherche.lire_cv(self.reglages, lambda m: None)
+        termes = pertinence.termes_proposes(texte)
+        if not termes:
+            messagebox.showinfo("Recherche", "Indiquez au moins un métier ou un mot-clé"
+                                + (" : votre CV ne permet pas d'en proposer." if texte else ", ou joignez votre CV."))
+            return False
+        choix = simpledialog.askstring(
+            "Termes de recherche", "D'après votre CV, voici les métiers à chercher.\n"
+            "Modifiez-les si besoin (plusieurs : séparer par ; ) :", initialvalue=termes, parent=self)
+        if not choix or not choix.strip():
+            return False
+        self.v_mots.set(choix.strip())
+        return True
+
+    def _recalculer_anciennes(self, reg, sauf=()):
+        """Recalcule le score des offres déjà enregistrées (sans Internet), pour que le seuil s'applique à toutes."""
+        lignes = [d for d in self.base.lister(avec_masquees=True) if d["cle"] not in sauf]
+        recherche.recalculer(reg, [d["offre"] for d in lignes])
+        for d in lignes:
+            self.base.maj_offre(d["offre"])
 
     # ---- colonne du milieu : les offres
     def _colonne_offres(self, parent):
@@ -324,11 +386,28 @@ class App(tk.Tk):
         self.v_nouvelles = tk.BooleanVar(value=False)
         ttk.Checkbutton(haut, text="Sans candidature", variable=self.v_nouvelles,
                         command=self.rafraichir).pack(side="left")
+        self.v_voir_ecartees = tk.BooleanVar(value=False)
+        self.lbl_ecartees = ttk.Label(haut, text="", foreground="#0563C1", cursor="hand2")
+        self.lbl_ecartees.pack(side="left", padx=10)
+        self.lbl_ecartees.bind("<Button-1>", lambda e: (self.v_voir_ecartees.set(not self.v_voir_ecartees.get()),
+                                                        self.rafraichir()))
 
-        cols = ("score", "titre", "entreprise", "lieu", "trajet", "salaire", "statut")
-        noms = ("Score", "Titre", "Entreprise", "Lieu", "Trajet", "Salaire / mois", "Statut")
-        larg = (48, 200, 120, 110, 48, 100, 70)
-        self.arbre = self._tableau(cadre, cols, noms, larg)
+        fs = ttk.Frame(cadre)
+        fs.pack(fill="x", pady=(4, 0))
+        ttk.Label(fs, text="Score :").pack(side="left")
+        self._attente_score = None
+        self.filtre_score = FiltreScore(fs, int(self.reglages["score_min"]), int(self.reglages["score_max"]),
+                                        self._score_change, largeur=190)
+        self.filtre_score.pack(side="left", padx=4)
+        for texte, mini in (("Tous", 0), ("≥ 50", 50), ("≥ 70", 70)):
+            ttk.Button(fs, text=texte, width=6, command=lambda m=mini: self.filtre_score.fixer(m, 100)).pack(
+                side="left", padx=2)
+
+        cols = ("titre", "entreprise", "lieu", "trajet", "salaire", "statut")
+        noms = ("Titre", "Entreprise", "Lieu", "Trajet", "Salaire / mois", "Statut")
+        larg = (165, 105, 95, 64, 100, 60)
+        self._pastilles = {}
+        self.arbre = self._tableau(cadre, cols, noms, larg, score=True)
         self.arbre.bind("<Double-1>", lambda e: self.details())
         self.arbre.bind("<<TreeviewSelect>>", lambda e: self._maj_resume())
 
@@ -338,6 +417,23 @@ class App(tk.Tk):
         self.lbl_nb.pack(side="left")
         ttk.Button(b, text="Exporter en Excel", command=self.exporter).pack(side="right")
         ttk.Button(b, text="Vérifier si elles existent toujours", command=self.verifier).pack(side="right", padx=4)
+
+    def _score_change(self, mini, maxi):
+        self.reglages["score_min"], self.reglages["score_max"] = mini, maxi
+        if self._attente_score:
+            self.after_cancel(self._attente_score)
+
+        def appliquer():  # une seule fois, quand la poignée ralentit
+            self._attente_score = None
+            config.save(self.reglages)
+            self.rafraichir()
+        self._attente_score = self.after(120, appliquer)
+
+    def _pastille(self, score, pale):
+        cle = (int(score), pale)
+        if cle not in self._pastilles:  # gardées ici, sinon Tk les efface
+            self._pastilles[cle] = ImageTk.PhotoImage(couleurs.pastille(*cle), master=self)
+        return self._pastilles[cle]
 
     # ---- colonne de droite : résumé de l'offre sélectionnée
     def _colonne_resume(self, parent):
@@ -352,9 +448,22 @@ class App(tk.Tk):
         self.bt_ouvrir.pack(side="left")
         self.bt_masquer = ttk.Button(b, text="Masquer", command=self.masquer)
         self.bt_masquer.pack(side="left", padx=4)
+        self.carte = Carte(cadre)
+        self.carte.pack(fill="x")
+        self.etapes = tk.Text(cadre, height=1, width=44, wrap="word", font=("Segoe UI", 9), relief="flat",
+                              background="#F0F0F0", cursor="arrow", padx=2, pady=3, spacing1=1, spacing3=1)
+        self.etapes.pack(fill="x")
+        self.bulle_etapes = InfoBulle(self)
+        self.bt_google = ttk.Button(cadre, text="Itinéraire dans Google Maps", command=self._ouvrir_google)
+        self.bt_google.pack(anchor="w", pady=(2, 4))
+        self._trajet_vu = None       # (offre, transport, adresse) affichés sur la carte
+        self._trajet_numero = 0      # une réponse arrivée après un changement d'offre est ignorée
+        self._trajet_attente = None
+        self._trajet_etat = {}
+        self.v_transport.trace_add("write", lambda *a: self._maj_resume())
         zone = ttk.Frame(cadre)
         zone.pack(fill="both", expand=True)
-        self.resume = tk.Text(zone, width=44, wrap="word", font=("Segoe UI", 10), padx=8, pady=8,
+        self.resume = tk.Text(zone, width=44, height=5, wrap="word", font=("Segoe UI", 10), padx=8, pady=8,
                               relief="flat", background="#FAFAFA", cursor="arrow")
         sb = ttk.Scrollbar(zone, orient="vertical", command=self.resume.yview)
         self.resume.configure(yscrollcommand=sb.set)
@@ -370,7 +479,9 @@ class App(tk.Tk):
         t.config(state="normal")
         t.delete("1.0", "end")
         if d:
-            _remplir_resume(t, d)
+            raison = "" if d["statut"] else pertinence.ecartee(
+                d["offre"], self.reglages.get("seuil_pertinence", 40), self.reglages.get("mots_exclus", ""))
+            _remplir_resume(t, dict(d, ecartee=raison), self._itineraire(d))
         else:
             t.insert("end", f"{len(sel)} offres sélectionnées." if sel else
                      "Sélectionnez une offre dans la liste pour voir son résumé ici.")
@@ -378,48 +489,194 @@ class App(tk.Tk):
         etat = "normal" if d else "disabled"
         for w in (self.bt_postuler, self.bt_ouvrir):
             w.config(state=etat)
-        self.bt_masquer.config(state="normal" if sel else "disabled")
+        self.bt_masquer.config(state="normal" if sel else "disabled",
+                               text="Réafficher" if self._toutes_masquees(sel) else "Masquer")
+        self._demander_trajet(d)
 
-    def _tableau(self, parent, cols, noms, larg):
+    # ---- carte et itinéraire
+    def _itineraire(self, d) -> dict | None:
+        """Itinéraire déjà reçu pour cette offre, s'il est celui affiché sur la carte."""
+        if self._trajet_vu and self._trajet_vu[0] == d["cle"] and self._trajet_vu[1] == self.v_transport.get():
+            return self._trajet_etat.get("itineraire")
+        return None
+
+    def _demander_trajet(self, d):
+        """Calcule le trajet de l'offre choisie, dans son propre thread : possible même pendant une recherche."""
+        adresse, transport = self.reglages.get("adresse", "").strip(), self.v_transport.get()
+        voulu = (d["cle"], transport, adresse) if d else None
+        if voulu == self._trajet_vu and (d or self._trajet_numero):
+            return
+        self._trajet_vu, self._trajet_etat = voulu, {}
+        self._trajet_numero += 1
+        if self._trajet_attente:
+            self.after_cancel(self._trajet_attente)
+            self._trajet_attente = None
+        self.bt_google.config(state="normal" if d and (d["offre"].lat is not None or d["offre"].lieu) else "disabled")
+        self._montrer_etapes(None)
+        if not d:
+            self.carte.message("Choisissez une offre pour voir le trajet.")
+            return
+        o = d["offre"]
+        self.carte.message("Recherche du trajet…")
+        numero, lat, lon, lieu = self._trajet_numero, o.lat, o.lon, o.lieu
+
+        def travail():
+            res = {}
+            try:
+                arrivee = (lat, lon) if lat is not None else _position(lieu)
+                res["arrivee"] = arrivee
+                if not arrivee:
+                    raise itineraire.ErreurItineraire("Lieu de l'offre inconnu : pas de trajet possible.")
+                if not adresse:
+                    raise itineraire.ErreurItineraire("Indiquez votre adresse de départ dans Paramètres pour voir le trajet.")
+                depart = geo.geocoder(adresse)
+                if not depart:
+                    raise itineraire.ErreurItineraire("Adresse de départ introuvable : vérifiez-la dans Paramètres.")
+                res["depart"] = (depart["lat"], depart["lon"])
+                res["itineraire"] = itineraire.calculer(transport, *res["depart"], *arrivee)
+            except itineraire.ErreurItineraire as e:
+                res["erreur"] = str(e)
+            except Exception:  # noqa: BLE001 - pas d'Internet, le plus souvent
+                res["erreur"] = "Trajet indisponible : vérifiez votre connexion Internet."
+            self.q.put(("trajet", numero, d["cle"], transport, res))
+
+        def partir():
+            self._trajet_attente = None
+            threading.Thread(target=travail, daemon=True).start()
+        self._trajet_attente = self.after(500, partir)  # on ne demande rien si l'utilisateur ne fait que passer
+
+    def _trajet_recu(self, numero, cle, transport, res):
+        it = res.get("itineraire")
+        ligne = self._lignes.get(cle)
+        if it and ligne and transport == self.reglages.get("transport"):  # la vraie durée remplace l'estimation
+            o = ligne["offre"]
+            if (o.trajet_min, o.trajet_estime) != (it["minutes"], False) or o.lat is None:
+                o.trajet_min, o.trajet_estime = it["minutes"], False
+                o.lat, o.lon = res["arrivee"]
+                self.base.maj_offre(o)
+                if self.arbre.exists(cle):
+                    self.arbre.set(cle, "trajet", str(it["minutes"]))
+                    self.arbre.valeurs[cle]["trajet"] = it["minutes"]
+        if numero != self._trajet_numero:
+            return
+        self._trajet_etat = res
+        if res.get("arrivee"):
+            self.carte.montrer(res.get("depart"), res["arrivee"], it["etapes"] if it else ())
+        else:
+            self.carte.message(res["erreur"])
+        self._montrer_etapes(it, res.get("erreur", ""))
+        if it:
+            self._maj_resume()
+
+    def _montrer_etapes(self, it, erreur=""):
+        """Étapes du trajet en pastilles : « 42 min  À pied 4 min › Bus 615 › RER B »."""
+        t = self.etapes
+        self.bulle_etapes.cacher()
+        t.config(state="normal")
+        t.delete("1.0", "end")
+        if it:
+            t.tag_configure("b", font=("Segoe UI", 10, "bold"))
+            t.insert("end", _duree(it["minutes"]), "b")
+            for i, e in enumerate(it["etapes"]):
+                t.insert("end", " › " if i else "  ")
+                a_pied = e["mode"] == "WALK"
+                etiquette = tk.Label(t, text=e["nom"], font=("Segoe UI", 8, "normal" if a_pied else "bold"), padx=4,
+                                     background="#E0E0E0" if a_pied else e["couleur"],
+                                     foreground="#333333" if a_pied else couleurs.texte_sur(e["couleur"]))
+                texte = itineraire.texte_etape(e)
+                etiquette.bind("<Enter>", lambda ev, x=texte: self.bulle_etapes.montrer(x, ev.x_root, ev.y_root))
+                etiquette.bind("<Leave>", lambda ev: self.bulle_etapes.cacher())
+                t.window_create("end", window=etiquette)
+        elif erreur:
+            t.insert("end", erreur)
+        t.config(state="disabled")
+        t.update_idletasks()
+        lignes = t.count("1.0", "end", "displaylines")
+        t.config(height=min(4, max(1, lignes[0] if isinstance(lignes, tuple) else lignes or 1)))
+
+    def _ouvrir_google(self):
+        d = self._lignes.get(self._cle_resume)
+        if not d:
+            return
+        o = d["offre"]
+        arrivee = f"{o.lat},{o.lon}" if o.lat is not None else o.lieu
+        webbrowser.open(liens.itineraire_google(self.reglages.get("adresse", ""), arrivee, self.v_transport.get()))
+
+    def _tableau(self, parent, cols, noms, larg, score=False):
         cadre = ttk.Frame(parent)
         cadre.pack(fill="both", expand=True, pady=6)
-        arbre = ttk.Treeview(cadre, columns=cols, show="headings", selectmode="extended")
-        for c, n, w in zip(cols, noms, larg):
-            arbre.heading(c, text=n, command=lambda c=c, a=arbre: self._trier(a, c))
+        arbre = ttk.Treeview(cadre, columns=cols, show="tree headings" if score else "headings", selectmode="extended",
+                             style="Score.Treeview" if score else "Treeview")
+        arbre.noms = dict(zip(cols, noms))
+        arbre.valeurs = {}    # {ligne: {colonne: valeur brute}} : on trie les nombres et les dates, pas leur texte
+        arbre.en_bas = set()  # offres masquées : toujours après les autres
+        arbre.tri = ("score", True) if score else ("candidature", True)
+        if score:  # une case ne peut pas avoir sa propre couleur : le score est une image, dans la colonne « #0 »
+            arbre.noms["score"] = "Score"
+            arbre.column("#0", width=66, minwidth=60, stretch=False, anchor="center")
+        for c, w in zip(cols, larg):
             arbre.column(c, width=w, anchor="center" if w < 100 else "w")
+        for c in arbre.noms:
+            arbre.heading("#0" if c == "score" else c, command=lambda c=c, a=arbre: self._trier(a, c))
+        self._maj_entetes(arbre)
+        bulle = InfoBulle(arbre)
+
+        def survol(e):
+            entete = arbre.identify_region(e.x, e.y) == "heading"
+            arbre.config(cursor="hand2" if entete else "")
+            if entete:
+                num = arbre.identify_column(e.x)
+                c = "score" if num == "#0" else arbre.column(num, "id")
+                bulle.montrer(f"Cliquez pour classer par « {arbre.noms[c]} ». Cliquez encore pour inverser l'ordre.",
+                              e.x_root, e.y_root)
+            else:
+                bulle.cacher()
+        arbre.bind("<Motion>", survol, add="+")
+        arbre.bind("<Leave>", lambda e: bulle.cacher(), add="+")
         sb = ttk.Scrollbar(cadre, orient="vertical", command=arbre.yview)
         arbre.configure(yscrollcommand=sb.set)
-        arbre.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
+        arbre.pack(side="left", fill="both", expand=True)
         arbre.tag_configure("expiree", foreground="#999999")
         arbre.tag_configure("relance", background="#FFF2CC")
-        arbre.tag_configure("top", foreground="#1E7B34")
         arbre.tag_configure("nouvelle", font=("Segoe UI", 9, "bold"))
+        arbre.tag_configure("ecartee", foreground="#A0A0A0", font=("Segoe UI", 9, "italic"))
+        arbre.tag_configure("masquee", foreground="#9A9A9A", background="#EFEFEF")
         return arbre
 
+    @staticmethod
+    def _maj_entetes(arbre):
+        """⇅ : colonne que l'on peut classer ; ▲ ou ▼ : classement en cours."""
+        for c, nom in arbre.noms.items():
+            fleche = ("▼" if arbre.tri[1] else "▲") if arbre.tri[0] == c else "⇅"
+            arbre.heading("#0" if c == "score" else c, text=f"{nom} {fleche}")
+
     def _trier(self, arbre, col):
-        inverse = getattr(arbre, "_tri", None) == col
-        arbre._tri = None if inverse else col
+        deja, inverse = arbre.tri
+        arbre.tri = (col, not inverse if deja == col else col in DECROISSANT_D_ABORD)
+        self._maj_entetes(arbre)
+        self._appliquer_tri(arbre)
 
-        def cle(iid):
-            v = arbre.set(iid, col).lstrip("~")
-            try:
-                return (0, float(v))
-            except ValueError:
-                return (1, v.lower())
-
-        ids = sorted(arbre.get_children(""), key=cle, reverse=inverse)
-        for i, iid in enumerate(ids):
+    @staticmethod
+    def _appliquer_tri(arbre):
+        col, inverse = arbre.tri
+        ids = list(arbre.get_children(""))
+        valeurs = {i: arbre.valeurs[i].get(col) for i in ids}
+        for i, iid in enumerate(ordonner(ids, valeurs, inverse, arbre.en_bas)):
             arbre.move(iid, "", i)
 
     def rafraichir(self):
-        lignes = self.base.lister()
+        lignes = self.base.lister(avec_masquees=True)
         self._lignes = {d["cle"]: d for d in lignes}
         gardees = [c for c in self.arbre.selection() if c in self._lignes]
         filtre = self.v_filtre.get().lower() if hasattr(self, "v_filtre") else ""
         aujourdhui = date.today().isoformat()
         self.arbre.delete(*self.arbre.get_children())
-        n = 0
+        self.arbre.valeurs, self.arbre.en_bas = {}, set()
+        n = ecartees = masquees = 0
+        mini, maxi = self.reglages["score_min"], self.reglages["score_max"]
+        seuil, exclus = self.reglages.get("seuil_pertinence", 40), self.reglages.get("mots_exclus", "")
+        voir = self.v_voir_ecartees.get()
         for d in sorted(lignes, key=lambda d: -d["offre"].score):
             o = d["offre"]
             if self.v_cacher_exp.get() and d["en_ligne"] == "Non":
@@ -428,19 +685,42 @@ class App(tk.Tk):
                 continue
             if filtre and filtre not in f"{o.titre} {o.entreprise} {o.lieu} {o.source}".lower():
                 continue
+            if not mini <= int(o.score) <= maxi:
+                continue
+            # une candidature ou une offre masquée à la main reste visible
+            raison = pertinence.ecartee(o, seuil, exclus) if not (d["statut"] or d["masquee"]) else ""
+            if raison:
+                ecartees += 1
+                if not voir:
+                    continue
             trajet = "" if o.trajet_min is None else (f"~{int(o.trajet_min)}" if o.trajet_estime else str(int(o.trajet_min)))
             sal = _salaire_mensuel(o) or o.salaire_texte
-            tags = ("expiree",) if d["en_ligne"] == "Non" else (("top",) if o.score >= 70 else ())
+            tags = ("expiree",) if d["en_ligne"] == "Non" else ()
             if d["ajoutee_le"] == aujourdhui and not d["statut"]:
                 tags += ("nouvelle",)
-            self.arbre.insert("", "end", iid=d["cle"], tags=tags, values=(
-                int(o.score), o.titre, o.entreprise, o.lieu, trajet, sal, d["statut"]))
+            if raison:
+                tags = ("ecartee",)
+            if d["masquee"]:
+                tags = ("masquee",)
+                masquees += 1
+                self.arbre.en_bas.add(d["cle"])
+            pale = bool(d["masquee"] or raison or d["en_ligne"] == "Non")
+            self.arbre.valeurs[d["cle"]] = {
+                "score": o.score, "titre": pertinence.normaliser(o.titre), "entreprise": pertinence.normaliser(o.entreprise),
+                "lieu": pertinence.normaliser(o.lieu), "trajet": o.trajet_min, "salaire": o.salaire_min,
+                "statut": STATUTS.index(d["statut"]) if d["statut"] in STATUTS[1:] else None}
+            self.arbre.insert("", "end", iid=d["cle"], tags=tags, image=self._pastille(o.score, pale), values=(
+                o.titre, o.entreprise, o.lieu, trajet, sal, d["statut"]))
             n += 1
+        self._appliquer_tri(self.arbre)
         gardees = [c for c in gardees if self.arbre.exists(c)]
         if gardees:
             self.arbre.selection_set(gardees)
         self._maj_resume()
-        self.lbl_nb.config(text=f"{n} offres affichées   (gras = nouvelle aujourd'hui, ~ = trajet estimé)")
+        self.lbl_nb.config(text=f"{n} offres" + (f", dont {masquees} masquée(s)" if masquees else "")
+                           + "   (gras = nouvelle, ~ = trajet estimé)")
+        self.lbl_ecartees.config(text="" if not ecartees else
+                                 f"{ecartees} offre(s) écartée(s) ({'cacher' if voir else 'voir'})")
         self._rafraichir_candidatures(lignes)
 
     def _selection(self, arbre=None, une=True):
@@ -474,12 +754,19 @@ class App(tk.Tk):
         ttk.Button(b, text="✉ Préparer la candidature", command=lambda: (w.destroy(), self.preparer(cle))).pack(side="left", padx=6)
         ttk.Button(b, text="Fermer", command=w.destroy).pack(side="right")
 
+    def _toutes_masquees(self, cles) -> bool:
+        return bool(cles) and all(self._lignes[c]["masquee"] for c in cles if c in self._lignes)
+
     def masquer(self):
+        """Grise l'offre et la range en bas de la liste, ou la remet à sa place si elle est déjà masquée."""
         sel = self._selection(une=False)
         if sel:
+            valeur = 0 if self._toutes_masquees(sel) else 1
             for cle in sel:
-                self.base.maj(cle, masquee=1)
+                self.base.maj(cle, masquee=valeur)
             self.rafraichir()
+            self.statut.set(f"{len(sel)} offre(s) " + ("masquée(s) : en gris, en bas de la liste." if valeur
+                                                       else "réaffichée(s)."))
 
     def exporter(self):
         chemin = filedialog.asksaveasfilename(
@@ -487,7 +774,12 @@ class App(tk.Tk):
             initialdir=str(config.DATA_DIR), initialfile=f"offres_{date.today().isoformat()}.xlsx")
         if not chemin:
             return
-        lignes = sorted(self.base.lister(), key=lambda d: -d["offre"].score)
+        seuil, exclus = self.reglages.get("seuil_pertinence", 40), self.reglages.get("mots_exclus", "")
+        lignes = []
+        for d in sorted(self.base.lister(), key=lambda d: -d["offre"].score):  # comme la liste : écartées si affichées
+            raison = "" if d["statut"] else pertinence.ecartee(d["offre"], seuil, exclus)
+            if not raison or self.v_voir_ecartees.get():
+                lignes.append(dict(d, ecartee=raison))
         try:
             excel.exporter(lignes, chemin)
         except PermissionError:
@@ -498,7 +790,8 @@ class App(tk.Tk):
 
     def verifier(self):
         sel = list(self.arbre.selection())
-        lignes = [self._lignes[c] for c in sel] if sel else [d for d in self._lignes.values() if d["en_ligne"] != "Non"]
+        lignes = [self._lignes[c] for c in sel] if sel else [
+            d for d in self._lignes.values() if d["en_ligne"] != "Non" and not d["masquee"]]
         if not lignes:
             return
         n_web = sum(1 for d in lignes if d["offre"].source != "France Travail")
@@ -668,13 +961,20 @@ class App(tk.Tk):
         if not hasattr(self, "arbre_c"):
             return
         self.arbre_c.delete(*self.arbre_c.get_children())
+        self.arbre_c.valeurs = {}
         aujourdhui = date.today().isoformat()
         for d in sorted((d for d in lignes if d["statut"]), key=lambda d: d["candidature_le"] or "", reverse=True):
             o = d["offre"]
             a_relancer = d["statut"] == "Envoyée" and d["relance_le"] and d["relance_le"] <= aujourdhui
+            self.arbre_c.valeurs[d["cle"]] = {
+                "statut": STATUTS.index(d["statut"]) if d["statut"] in STATUTS else None,
+                "titre": pertinence.normaliser(o.titre), "entreprise": pertinence.normaliser(o.entreprise),
+                "candidature": d["candidature_le"], "relance": d["relance_le"], "en_ligne": d["en_ligne"],
+                "notes": (d["notes"] or "").lower()}
             self.arbre_c.insert("", "end", iid=d["cle"], tags=("relance",) if a_relancer else (), values=(
                 d["statut"], o.titre, o.entreprise, _fr(d["candidature_le"]), _fr(d["relance_le"]),
                 d["en_ligne"], d["notes"]))
+        self._appliquer_tri(self.arbre_c)
 
     def _changer_statut(self, statut=None):
         cles = list(self.arbre_c.selection()) or None
@@ -743,14 +1043,7 @@ class App(tk.Tk):
         if not offres:
             messagebox.showinfo("Import", "Aucune offre trouvée.")
             return
-        cv_txt = ""
-        try:
-            cv_txt = cv.lire_cv(self.reglages["cv_path"])
-        except Exception:
-            pass
-        for o in offres:  # score sur le titre seul (pas de description disponible), sans écraser les autres
-            cv.scorer(cv_txt, self.reglages["mots_cles"].replace(";", " "), [o])
-            o.score = min(o.score, 50) if o.mots_communs else 0
+        recherche.recalculer(self.reglages, offres)  # souvent sur le titre seul : pas de description
         n = self.base.enregistrer(offres)
         self.rafraichir()
         messagebox.showinfo("Import", f"{len(offres)} offre(s) lue(s), {n} nouvelle(s). Voir la liste de l'onglet « Recherche ».")
@@ -769,7 +1062,6 @@ class App(tk.Tk):
     def _import_texte(self):
         texte = self.zone_liens.get("1.0", "end")
         offres = linkedin.depuis_texte(texte)
-        import re
         deja = {o.url for o in offres}
         for url in re.findall(r"https?://\S+", texte):
             if "linkedin.com" not in url and url not in deja:
@@ -839,6 +1131,79 @@ class App(tk.Tk):
         ttk.Button(bz, text="Tester ma clé Adzuna", command=self._tester_adzuna).pack(side="left", padx=6)
         self.lbl_quota_param = ttk.Label(s, foreground="#555")
         self.lbl_quota_param.grid(row=6, column=0, columnspan=3, sticky="w", pady=(4, 0))
+
+        s = section("France Travail (site public, sans clé)")
+        self.v_ft_site = tk.BooleanVar(value=bool(self.reglages.get("ft_site")))
+        ttk.Checkbutton(s, text="Lire aussi les offres du site France Travail", variable=self.v_ft_site).grid(
+            row=0, column=0, sticky="w")
+        ttk.Label(s, wraplength=900, justify="left", text=(
+            "Le programme lit les pages métier que France Travail ouvre aux robots, pour votre département et ses "
+            f"voisins : 20 offres par métier au plus, {francetravail_site.PAGES_MAX} pages par recherche (environ une "
+            "minute). Seul un extrait de l'offre est lisible, sans le salaire, et certains métiers n'ont pas de page. "
+            "Si le site refuse, le programme s'arrête. Votre adresse de départ est nécessaire. Option inutile si vous "
+            "avez une clé France Travail.")).grid(row=1, column=0, columnspan=3, sticky="w", pady=(4, 0))
+
+        s = section("Autres sites publics (sans clé)")
+        self.v_csp = tk.BooleanVar(value=bool(self.reglages.get("csp_site")))
+        self.v_meteojob = tk.BooleanVar(value=bool(self.reglages.get("meteojob_site")))
+        ttk.Checkbutton(s, text="Choisir le service public (mairies, hôpitaux, État)", variable=self.v_csp).grid(
+            row=0, column=0, columnspan=3, sticky="w")
+        ttk.Checkbutton(s, text="Meteojob", variable=self.v_meteojob).grid(row=1, column=0, columnspan=3, sticky="w")
+        ttk.Label(s, wraplength=900, justify="left", text=(
+            "Ces deux sites autorisent la lecture automatique de leurs offres. Toutes les sources cochées sont lues en "
+            f"même temps, avec une pause entre les pages et {choisir_service_public.PAGES_MAX} pages au plus par site : "
+            "comptez 1 à 2 minutes. HelloWork, Indeed, LinkedIn et Welcome to the Jungle refusent les robots : "
+            "ils s'ouvrent dans votre navigateur (onglet Recherche).")).grid(row=2, column=0, columnspan=3, sticky="w",
+                                                                              pady=(4, 0))
+
+        s = section("Carte et itinéraires")
+        ttk.Label(s, wraplength=900, justify="left", text=(
+            "Quand vous choisissez une offre, la position de votre adresse et celle de l'offre sont envoyées à un "
+            "service libre et gratuit : Transitous (transports en commun) ou OSRM (voiture, vélo, à pied). Le fond de "
+            "carte vient d'OpenStreetMap, qui voit donc la zone affichée. Votre nom et votre CV ne sont jamais "
+            "envoyés. Google Maps ne s'ouvre que si vous cliquez sur son bouton.")).grid(row=0, column=0, sticky="w")
+
+        s = section("Bot : pages d'offres à surveiller (sans clé)")
+        ttk.Label(s, wraplength=900, justify="left", text=(
+            "Collez une adresse par ligne : page « Recrutement » d'une entreprise, d'une mairie, d'un hôpital, ou page "
+            "de résultats d'un site d'emploi. Le bot lit les offres qui correspondent à vos mots-clés, "
+            f"{bot.PAGES_MAX} pages au maximum par recherche. Il s'arrête si le site refuse les robots ; vérifiez aussi "
+            "ses conditions d'utilisation. LinkedIn est exclu.")).grid(row=0, column=0, columnspan=3, sticky="w")
+        self.txt_bot = tk.Text(s, height=5, width=110, wrap="none", font=("Segoe UI", 10))
+        self.txt_bot.grid(row=1, column=0, columnspan=3, sticky="we", pady=(4, 0))
+        self.txt_bot.insert("1.0", "\n".join(self.reglages["bot_urls"]))
+
+        s = section("Pertinence des offres")
+        ttk.Label(s, wraplength=900, justify="left", text=(
+            "Chaque offre reçoit un score de 0 à 100 : intitulé proche de votre recherche ou de vos anciens postes, "
+            "compétences, outils, diplômes et langues de votre CV. Sous le minimum, l'offre est masquée (pas "
+            "supprimée) : le lien « offres écartées (voir) » sous la liste les affiche.")).grid(
+            row=0, column=0, columnspan=3, sticky="w")
+        ttk.Label(s, text="Pertinence minimale :").grid(row=1, column=0, sticky="w", pady=(6, 0))
+        self.v_seuil = tk.IntVar(value=int(self.reglages.get("seuil_pertinence", 40)))
+        ligne = ttk.Frame(s)
+        ligne.grid(row=1, column=1, sticky="w", pady=(6, 0))
+        lbl_seuil = ttk.Label(ligne, width=4, text=str(self.v_seuil.get()))
+
+        def seuil_change(v):
+            self.v_seuil.set(int(float(v)))
+            lbl_seuil.config(text=str(self.v_seuil.get()))
+            self.reglages["seuil_pertinence"] = self.v_seuil.get()  # aperçu immédiat dans la liste
+            self.rafraichir()
+        ttk.Scale(ligne, from_=0, to=90, length=300, value=self.v_seuil.get(), command=seuil_change).pack(side="left")
+        lbl_seuil.pack(side="left", padx=6)
+        ttk.Button(ligne, text="Recalculer les scores (CV modifié)", command=self._recalculer).pack(side="left", padx=12)
+        self.v_ia_tri = tk.BooleanVar(value=bool(self.reglages.get("ia_reclasser")))
+        ttk.Checkbutton(s, text="Avec une clé Anthropic : demander l'avis de l'IA sur les offres proches du minimum",
+                        variable=self.v_ia_tri).grid(row=2, column=0, columnspan=3, sticky="w", pady=(6, 0))
+        champ(s, "ia_appels_max", "Appels à l'IA au plus par recherche (10 offres par appel) :", 3, largeur=6)
+        ttk.Label(s, foreground="#555", wraplength=900, justify="left", text=(
+            "Le CV et ces offres sont alors envoyés à Anthropic. Environ 5 centimes par appel ; le coût estimé est "
+            "écrit dans le journal. Sans clé, tout fonctionne sans IA.")).grid(row=4, column=0, columnspan=3, sticky="w")
+        lien = ttk.Label(s, text="→ Ajouter des métiers, synonymes ou compétences (mon dictionnaire)",
+                         foreground="#0563C1", cursor="hand2")
+        lien.grid(row=5, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        lien.bind("<Button-1>", lambda e: os.startfile(pertinence.creer_fichier_personnel()))
 
         s = section("Envoi des e-mails")
         champ(s, "smtp_email", "Mon adresse e-mail :", 0)
@@ -976,9 +1341,9 @@ class App(tk.Tk):
         except ValueError as e:
             messagebox.showerror("Heure", str(e))
             return
-        if not (self.reglages["ft_client_id"] or self.reglages["adzuna_app_id"]):
+        if not config.source_configuree(self.reglages):
             messagebox.showwarning("Recherche automatique", "Ajoutez d'abord une clé Adzuna (ou France Travail), "
-                                   "puis cliquez sur « Enregistrer les paramètres ».")
+                                   "cochez un site public ou indiquez des pages à surveiller par le bot, puis cliquez sur « Enregistrer les paramètres ».")
             return
         self.reglages["auto_heure"] = f"{h:02d}:{m:02d}"
         self.v_p["auto_heure"].set(self.reglages["auto_heure"])
@@ -1015,12 +1380,22 @@ class App(tk.Tk):
         t.see("end")
         t.config(state="disabled")
 
+    def _recalculer(self):
+        reg = dict(self.reglages, cv_path=self.v_p["cv_path"].get().strip())
+        self._tache(lambda: self._recalculer_anciennes(reg),
+                    lambda _: (self.rafraichir(), self.statut.set("Scores recalculés.")))
+
     def _choisir_cv(self):
         p = filedialog.askopenfilename(title="Mon CV", filetypes=[("CV", "*.pdf *.docx *.txt")])
         if p:
             self.v_p["cv_path"].set(p)
 
     def _sauver(self):
+        try:
+            bot_urls = bot.adresses(self.txt_bot.get("1.0", "end"))
+        except ValueError as e:
+            messagebox.showerror("Pages à surveiller", str(e))
+            return
         for cle, v in self.v_p.items():
             if cle == "auto_heure":  # enregistrée seulement par « Activer », pour rester fidèle à la tâche planifiée
                 continue
@@ -1038,36 +1413,82 @@ class App(tk.Tk):
                     messagebox.showerror("Valeur incorrecte", f"« {cle} » doit être un nombre.")
                     return
             self.reglages[cle] = val
+        self.reglages["bot_urls"] = bot_urls
+        self.reglages["ft_site"] = self.v_ft_site.get()
+        self.reglages["csp_site"], self.reglages["meteojob_site"] = self.v_csp.get(), self.v_meteojob.get()
+        self.reglages["seuil_pertinence"] = self.v_seuil.get()
+        self.reglages["ia_reclasser"] = self.v_ia_tri.get()
         self.reglages["lettre_modele"] = self.txt_modele.get("1.0", "end").rstrip() + "\n"
         config.save(self.reglages)
         self._maj_lbl_cv()
         self._maj_salaire()
+        self._maj_resume()  # adresse changée : nouveau trajet
         if self.reglages["cv_path"] and not Path(self.reglages["cv_path"]).exists():
             messagebox.showwarning("CV", "Le fichier du CV est introuvable.")
         self.statut.set("Paramètres enregistrés.")
         messagebox.showinfo("Paramètres", "Paramètres enregistrés.")
 
 
-def _remplir_resume(t: tk.Text, d: dict) -> None:
+def _position(lieu: str) -> tuple[float, float] | None:
+    """Coordonnées d'un lieu écrit « 93 - Bobigny » ou « Bobigny ». Appelé dans un thread (Internet)."""
+    m = re.fullmatch(r"(\d{2,3}|2[AB]) - (\D+)", lieu.strip())
+    g = geo.commune(m[2], m[1]) if m else geo.geocoder(lieu)
+    return (g["lat"], g["lon"]) if g else None
+
+
+def _duree(minutes: int) -> str:
+    return f"{minutes} min" if minutes < 60 else f"{minutes // 60} h {minutes % 60:02d}"
+
+
+def _remplir_resume(t: tk.Text, d: dict, it: dict | None = None) -> None:
     """Texte commun au résumé (colonne de droite) et à la fenêtre « Détails »."""
     o = d["offre"]
     t.tag_configure("h", font=("Segoe UI", 12, "bold"), spacing3=6)
     t.tag_configure("b", font=("Segoe UI", 10, "bold"))
     t.insert("end", o.titre + "\n", "h")
+    if d.get("ecartee"):
+        t.tag_configure("gris", foreground="#888888", font=("Segoe UI", 10, "italic"))
+        t.insert("end", f"Offre écartée : {d['ecartee']}.\n", "gris")
+    if d.get("masquee"):
+        t.tag_configure("gris", foreground="#888888", font=("Segoe UI", 10, "italic"))
+        t.insert("end", "Offre masquée : cliquez sur « Réafficher » pour la remettre à sa place.\n", "gris")
     trajet = "inconnu" if o.trajet_min is None else f"{'environ ' if o.trajet_estime else ''}{int(o.trajet_min)} min"
+    if it:
+        trajet = f"{_duree(it['minutes'])} ({it['transport'].lower()})"
     sal = _salaire_mensuel(o)
     infos = [("Entreprise", o.entreprise), ("Lieu", o.lieu), ("Trajet", trajet),
              ("Contrat", f"{o.contrat} {o.contrat_detail}".strip()),
              ("Salaire", (f"{sal} brut / mois" if sal else "") or o.salaire_texte or "non indiqué"),
              ("Source", o.source + (f" (publiée le {_fr(o.date_publication)})" if o.date_publication else "")),
              ("Contact", o.email_contact),
-             ("Score", f"{int(o.score)}/100" + (f"  -  en commun avec le CV : {', '.join(o.mots_communs)}"
-                                                  if o.mots_communs else "")),
+             ("Score", f"{int(o.score)}/100"),
+             ("Pourquoi", o.pourquoi or ", ".join(o.mots_communs)),
+             ("Absent du CV", ", ".join(o.manquantes) + (" (d'après l'extrait)" if o.manquantes and
+                                                          o.source == francetravail_site.SOURCE else "")),
+             ("Avis de l'IA", "" if o.ia_pertinent is None else
+              f"{'correspond' if o.ia_pertinent else 'ne correspond pas'}" + (f" : {o.ia_raison}" if o.ia_raison else "")),
              ("Toujours en ligne", d["en_ligne"]), ("Candidature", d["statut"] or "aucune")]
     for k, v in infos:
         if v:
             t.insert("end", f"{k} : ", "b")
-            t.insert("end", f"{v}\n")
+            if k == "Score":
+                fond = couleurs.couleur(o.score)
+                t.tag_configure("score", background=fond, foreground=couleurs.texte_sur(fond), font=("Segoe UI", 10, "bold"))
+                t.insert("end", f" {v} ", "score")
+                t.insert("end", "\n")
+            else:
+                t.insert("end", f"{v}\n")
+    if it:
+        t.insert("end", "\nTrajet en détail\n", "b")
+        for e in it["etapes"]:
+            t.insert("end", f"• {itineraire.texte_etape(e)}\n")
+        t.insert("end", ("Départ un jour de semaine à 8 h. " if it["transport"] == "Transports en commun" else "")
+                 + ("Arrivée au centre de la commune : l'annonce ne donne pas l'adresse exacte.\n"
+                    if o.source in COMMUNE_SEULE and not re.search(r"\d.*\d{5}", o.lieu) else
+                    "Arrivée à la position donnée par l'annonce, parfois approximative.\n"))
+    if o.source == francetravail_site.SOURCE:
+        t.insert("end", "\nExtrait seulement : cliquez sur « Ouvrir l'offre » pour le texte complet, le salaire et le "
+                        "contact.\n", "b")
     t.insert("end", "\n" + (o.description or "(Description non disponible : cliquez sur « Ouvrir l'offre ».)"))
 
 

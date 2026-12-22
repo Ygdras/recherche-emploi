@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 
 import requests
 
+USER_AGENT = "RechercheEmploi/1.0 (usage personnel)"
 _cache: dict = {}
 _OSRM = {"Voiture": "routed-car", "Vélo": "routed-bike", "À pied": "routed-foot"}
 _VITESSE = {"Voiture": 45, "Vélo": 15, "À pied": 4.5, "Transports en commun": 18}  # km/h moyens pour l'estimation
@@ -29,6 +30,53 @@ def geocoder(adresse: str) -> dict | None:
         res = {"lat": lat, "lon": lon, "insee": p.get("citycode", ""), "ville": p.get("city", "")}
     _cache[("geo", adresse)] = res
     return res
+
+
+def _departement(insee: str) -> str:
+    return insee[:3] if insee.startswith(("97", "98")) else insee[:2]
+
+
+def commune(nom: str, departement: str) -> dict | None:
+    """Coordonnées d'une commune, cherchée seulement dans ce département (« 93 », « 2A », « 974 »)."""
+    cle = ("commune", nom.lower(), departement)
+    if cle not in _cache:
+        r = requests.get("https://api-adresse.data.gouv.fr/search/",
+                         params={"q": nom, "type": "municipality", "limit": 10}, timeout=15)
+        if not r.ok:
+            return None
+        res = None
+        for f in r.json().get("features", []):
+            if _departement(f["properties"].get("citycode", "")) == departement:
+                lon, lat = f["geometry"]["coordinates"]
+                res = {"lat": lat, "lon": lon}
+                break
+        _cache[cle] = res
+    return _cache[cle]
+
+
+def departements_autour(depart: dict, rayon_km: float) -> list[str]:
+    """Département de départ, puis ceux que touche le rayon (les plus présents d'abord)."""
+    ici = _departement(depart["insee"])
+    cle = ("departements", round(depart["lat"], 3), round(depart["lon"], 3), rayon_km)
+    if cle in _cache:
+        return _cache[cle]
+    vus: dict[str, int] = {}
+    try:
+        for part in (0.5, 1.0) if rayon_km else ():
+            for i in range(8):  # 8 directions, à mi-distance et au bord
+                angle = math.pi / 4 * i
+                lat = depart["lat"] + rayon_km * part * math.cos(angle) / 111.2
+                lon = depart["lon"] + rayon_km * part * math.sin(angle) / (111.2 * math.cos(math.radians(depart["lat"])))
+                r = requests.get("https://api-adresse.data.gouv.fr/reverse/",
+                                 params={"lat": round(lat, 5), "lon": round(lon, 5), "limit": 1}, timeout=15)
+                for f in (r.json().get("features", []) if r.ok else []):
+                    d = _departement(f["properties"].get("citycode", ""))
+                    if d and d != ici:
+                        vus[d] = vus.get(d, 0) + 1
+    except (requests.RequestException, ValueError, KeyError):
+        return [ici]  # pas de réponse : on se limite au département de départ
+    _cache[cle] = [ici] + sorted(vus, key=lambda d: -vus[d])
+    return _cache[cle]
 
 
 def distance_km(a_lat, a_lon, b_lat, b_lon) -> float:
@@ -59,12 +107,16 @@ def trajet_minutes(transport: str, a_lat, a_lon, b_lat, b_lon, navitia_key: str 
     cle = (transport, round(a_lat, 4), round(a_lon, 4), round(b_lat, 4), round(b_lon, 4))
     if cle in _cache:
         return _cache[cle]
+    from . import itineraire  # importé ici : itineraire utilise aussi geo
+    connu = itineraire.en_cache(transport, a_lat, a_lon, b_lat, b_lon)  # trajet déjà affiché sur la carte
+    if connu:
+        return connu["minutes"], False
     res = None
     try:
         if transport in _OSRM:
             url = (f"https://routing.openstreetmap.de/{_OSRM[transport]}/route/v1/driving/"
                    f"{a_lon},{a_lat};{b_lon},{b_lat}?overview=false")
-            r = requests.get(url, timeout=15, headers={"User-Agent": "RechercheEmploi/1.0 (usage personnel)"})
+            r = requests.get(url, timeout=15, headers={"User-Agent": USER_AGENT})
             if r.ok and r.json().get("routes"):
                 res = (round(r.json()["routes"][0]["duration"] / 60), False)
             time.sleep(1.0)  # serveur public : 1 requête par seconde maximum

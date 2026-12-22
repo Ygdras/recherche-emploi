@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from . import config, recherche
+from . import config, pertinence, recherche
 from .stockage import Stockage
 
 NOM_TACHE = "RechercheEmploi - recherche du matin"
@@ -33,10 +33,13 @@ def executer(reglages: dict | None = None, base: Stockage | None = None) -> dict
         reglages = reglages or config.load()
         base = base or Stockage()
         deja = base.cles()
-        offres = recherche.lancer(reglages, journal=lignes_journal.append, jours_max=3)  # seulement les nouveautés
+        offres = recherche.lancer(reglages, journal=lignes_journal.append, jours_max=3, avis_ia=base.avis_ia())  # seulement les nouveautés
         base.enregistrer(offres)
-        nouvelles = [o for o in offres if o.cle not in deja]  # déjà triées par score
-        resume["retenues"] = len(offres)
+        seuil, exclus = reglages.get("seuil_pertinence", 40), reglages.get("mots_exclus", "")
+        gardees = [o for o in offres if not pertinence.ecartee(o, seuil, exclus)]
+        nouvelles = [o for o in gardees if o.cle not in deja]  # déjà triées par score ; écartées : pas d'alerte
+        resume["retenues"] = len(gardees)
+        resume["ecartees"] = len(offres) - len(gardees)
         resume["nouvelles"] = [{"cle": o.cle, "titre": o.titre, "entreprise": o.entreprise,
                                 "score": int(o.score)} for o in nouvelles]
     except Exception as e:  # noqa: BLE001 - tout est consigné, rien ne doit planter en arrière-plan
@@ -69,8 +72,9 @@ def texte_resume(r: dict | None) -> str:
     quand = datetime.fromisoformat(r["date"]).strftime("le %d/%m/%Y à %H:%M")
     if r.get("erreur"):
         return f"Dernière recherche automatique {quand} : échec ({r['erreur']})."
+    ecartees = r.get("ecartees", 0)
     return (f"Dernière recherche automatique {quand} : {r['retenues']} offres retenues, "
-            f"{len(r['nouvelles'])} nouvelle(s).")
+            f"{len(r['nouvelles'])} nouvelle(s)" + (f", {ecartees} écartée(s) (peu pertinentes)." if ecartees else "."))
 
 
 # ------------------------------------------------------------- planification

@@ -46,9 +46,11 @@ def test_filtre_contrat():
 def test_score():
     offres = [_o("Assistant administratif", desc="saisie excel word accueil usagers dossiers"),
               _o("Développeur Java", desc="java spring microservices kubernetes")]
-    cv.scorer("Assistant administratif, accueil, saisie de données, Excel, Word", "assistant administratif", offres)
-    assert offres[0].score == 100 and offres[1].score < 30
-    assert "excel" in offres[0].mots_communs
+    from rechercheemploi import pertinence
+    p = pertinence.profil("Assistant administratif, accueil, saisie de données, Excel, Word", "assistant administratif")
+    pertinence.evaluer(p, offres)
+    assert offres[0].score >= 70 and offres[1].score < 30
+    assert "Excel" in offres[0].mots_communs
 
 
 def test_linkedin_import():
@@ -75,8 +77,17 @@ def test_stockage_et_excel(tmp_path):
     base.maj("T:x", statut="Envoyée")
     lignes = base.lister()
     assert {d["cle"]: d["statut"] for d in lignes}["T:x"] == "Envoyée"
+    lignes[0]["offre"].pourquoi, lignes[0]["offre"].manquantes = "intitulé proche de « x »", ["Excel"]
+    lignes[0]["offre"].ia_pertinent, lignes[0]["offre"].ia_raison = False, "autre métier"
+    lignes[1]["ecartee"] = "pertinence 10 sous le minimum (40)"
     excel.exporter(lignes, str(tmp_path / "o.xlsx"))
-    assert (tmp_path / "o.xlsx").stat().st_size > 1000
+    from openpyxl import load_workbook
+    ws = load_workbook(tmp_path / "o.xlsx").active
+    entetes = [c.value for c in ws[1]]
+    assert entetes[:3] == ["Score", "Titre", "Pourquoi"]
+    assert ws.cell(2, 3).value == "intitulé proche de « x » ; absent du CV : Excel ; IA : ne correspond pas (autre métier)"
+    assert ws.cell(3, 3).value.startswith("Écartée : pertinence 10")
+    assert ws.cell(2, entetes.index("Lien") + 1).hyperlink is not None or ws.cell(2, entetes.index("Lien") + 1).value is None
 
 
 def test_recherche_automatique_repere_les_nouvelles(monkeypatch, tmp_path):
@@ -84,11 +95,16 @@ def test_recherche_automatique_repere_les_nouvelles(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     base = Stockage(tmp_path / "t.sqlite")
     base.enregistrer([_o("Ancienne")])
-    monkeypatch.setattr(recherche, "lancer", lambda r, journal=print, stop=None, **k: [_o("Nouvelle"), _o("Ancienne")])
-    resume = automatique.executer(dict(config.DEFAULTS), base)
-    assert [n["titre"] for n in resume["nouvelles"]] == ["Nouvelle"]
-    assert automatique.dernier_resume()["retenues"] == 2
-    assert "1 nouvelle" in automatique.texte_resume(automatique.dernier_resume())
+    offres = [_o("Nouvelle"), _o("Ancienne"), _o("Hors sujet"), _o("Commercial terrain")]
+    for o, s in zip(offres, (80, 90, 20, 95)):
+        o.score = s
+    monkeypatch.setattr(recherche, "lancer", lambda r, journal=print, stop=None, **k: offres)
+    resume = automatique.executer({**config.DEFAULTS, "mots_exclus": "commercial"}, base)
+    assert [n["titre"] for n in resume["nouvelles"]] == ["Nouvelle"]   # ni la peu pertinente, ni le mot exclu
+    assert automatique.dernier_resume()["retenues"] == 2 and resume["ecartees"] == 2
+    texte = automatique.texte_resume(automatique.dernier_resume())
+    assert "1 nouvelle" in texte and "2 écartée(s)" in texte
+    assert len(base.lister()) == 4                                     # enregistrées quand même, juste masquées
 
 
 def test_recherche_automatique_consigne_les_erreurs(monkeypatch, tmp_path):

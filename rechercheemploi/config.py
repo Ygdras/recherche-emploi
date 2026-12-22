@@ -49,6 +49,17 @@ DEFAULTS = {
     "ft_client_secret": "",
     "adzuna_app_id": "",
     "adzuna_app_key": "",
+    "ft_site": False,  # pages publiques de France Travail, sans clé
+    "csp_site": True,        # Choisir le service public, sans clé
+    "meteojob_site": True,   # Meteojob, sans clé
+    "ouvrir_sites": False,   # ouvre aussi Indeed, HelloWork… dans le navigateur à chaque recherche
+    "bot_urls": [],
+    "mots_exclus": "",          # mots qui écartent une offre s'ils sont dans son titre
+    "seuil_pertinence": 40,     # offres sous ce score masquées (pas supprimées)
+    "score_min": 0,             # filtre de la liste (ne change pas le seuil ci-dessus)
+    "score_max": 100,
+    "ia_reclasser": True,       # avis de l'IA sur les offres proches du seuil, si une clé Anthropic est renseignée
+    "ia_appels_max": 2,         # par recherche (10 offres par appel)
     "navitia_key": "",
     "smtp_server": "smtp.gmail.com",
     "smtp_port": 587,
@@ -84,6 +95,11 @@ def load() -> dict:
 def save(settings: dict) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     SETTINGS_FILE.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def source_configuree(r: dict) -> bool:
+    """Au moins une source d'offres est remplie (clé, site public ou pages à surveiller par le bot)."""
+    return any(r.get(c) for c in ("ft_client_id", "adzuna_app_id", "ft_site", "csp_site", "meteojob_site", "bot_urls"))
 
 
 def fourchette_annuelle(r: dict) -> tuple[float, float]:

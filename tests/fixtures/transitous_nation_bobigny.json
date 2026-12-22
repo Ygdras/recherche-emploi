@@ -1,0 +1,391 @@
+{
+ "itineraries": [
+  {
+   "duration": 1980,
+   "transfers": 1,
+   "startTime": "2026-12-28T07:01:00Z",
+   "endTime": "2026-12-28T07:34:00Z",
+   "legs": [
+    {
+     "mode": "WALK",
+     "duration": 60,
+     "legGeometry": {
+      "points": "mkuub\\u}iul@eNbgA",
+      "precision": 7,
+      "length": 2
+     },
+     "from": {
+      "name": "START",
+      "lat": 48.8484,
+      "lon": 2.3959
+     },
+     "to": {
+      "name": "Nation",
+      "lat": 48.848454,
+      "lon": 2.395799
+     },
+     "intermediateStops": []
+    },
+    {
+     "mode": "SUBWAY",
+     "duration": 780,
+     "headsign": "Porte Dauphine",
+     "routeShortName": "2",
+     "displayName": "2",
+     "routeColor": "0055c8",
+     "legGeometry": {
+      "points": "wjvub\\k}gul@vdHwhA?g~D_IcuBgOo~BooB_uRos@gyDkz@{jDgkA{{C{dBkoCoyBwdColAchA_eAgm@ox@{Twt@kMwwAwBo{AzTk_UbpG_oKrxD{dBfuAod@z^kd_@rmVcq{@zso@ocCb|AozDf`IocMfrY_mBjbGsnIz|c@k_Af`Dgw@~gBgr@zw@obAnx@{kgAfeb@s|GjjCwrAns@c|AfuAs`i@fun@whKvxMo~GfvHsjFjtCkqGvvD{nBzqCk{`@jkm@gud@b|n@_gTfmTwtEbmFgu`BvwjBgfFbrFsyAv~@c|Aju@_yAbj@caBja@ooB~Mwy|@nZ{wJbB{iBfEkf@zEs`Av[{aAfm@o{ArmB{jDvuGkiAjlBsoAvhA{~DvnC_tAzpA_g@by@g^ju@wj@baBod@naDkMvdC{aAv|_@sb@bgI",
+      "precision": 7,
+      "length": 72
+     },
+     "from": {
+      "name": "Nation",
+      "lat": 48.848454,
+      "lon": 2.395799
+     },
+     "to": {
+      "name": "Stalingrad",
+      "lat": 48.88432699999999,
+      "lon": 2.3658049999999995
+     },
+     "intermediateStops": [
+      {
+       "name": "Avron",
+       "lat": 48.851817999999994,
+       "lon": 2.3981037
+      },
+      {
+       "name": "Alexandre Dumas",
+       "lat": 48.85603,
+       "lon": 2.3948795999999994
+      },
+      {
+       "name": "Philippe Auguste",
+       "lat": 48.85816,
+       "lon": 2.3906161999999997
+      },
+      {
+       "name": "Père Lachaise",
+       "lat": 48.862263,
+       "lon": 2.3878554999999997
+      },
+      {
+       "name": "Ménilmontant",
+       "lat": 48.86628699999999,
+       "lon": 2.383773
+      },
+      {
+       "name": "Couronnes",
+       "lat": 48.86932,
+       "lon": 2.3805337000000004
+      },
+      {
+       "name": "Belleville",
+       "lat": 48.872314,
+       "lon": 2.3768305999999995
+      },
+      {
+       "name": "Colonel Fabien",
+       "lat": 48.87769699999999,
+       "lon": 2.3705760999999996
+      },
+      {
+       "name": "Jaurès",
+       "lat": 48.881595999999995,
+       "lon": 2.3702972
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "duration": 180,
+     "legGeometry": {
+      "points": "w{skc\\og~bl@|f@_tQ??HqCfBcFdDgB`Gr@v@H??|\\`@fUVlCX??n@c[??d@oa@??dAmb@??nEibC??~Ai|@??rBi~@",
+      "precision": 7,
+      "length": 24
+     },
+     "from": {
+      "name": "Stalingrad",
+      "lat": 48.88432699999999,
+      "lon": 2.3658049999999995
+     },
+     "to": {
+      "name": "Stalingrad",
+      "lat": 48.88414399999999,
+      "lon": 2.3673482
+     },
+     "intermediateStops": []
+    },
+    {
+     "mode": "SUBWAY",
+     "duration": 840,
+     "headsign": "Bobigny - Pablo Picasso",
+     "routeShortName": "5",
+     "displayName": "5",
+     "routeColor": "ff5a00",
+     "legGeometry": {
+      "points": "_mokc\\sg|cl@g}B~eD~p@_`UvVceErl@_gEjz@_bErtA{cEfpAowCzwE{xGfpA_pCnx@{vCz|@clIbBk~CoUg~Do`Bo{Kw{DovUkpJscj@cuQ{agAkzEkwXc|F_x]_jUglsAo_^obtBwtJwdk@o}Jw`m@ovZoleBod@g~DgpAonTgzFg|h@s`Zc`lCclIo{s@skMgqiAskHgfs@{iGgks@kiAg{MgfAkhI_eAsyFoqAk}Fo|C_cL{iLsn]khD_tK_zCchKo{AsyFwt@oaDoUkjCvBcQgaA{jIwaGo|f@szH_{m@sbEou]_wB_qT{uFwif@_q@ocH{_BsdNcfQg|kA{r@gcEsq@w}Csb@scBoi@{dBo{Ac`Es{@ckBgsBgoDk_AwrA{aA_oAg}B{}BojBgzAsyAs`AwrAkp@wkB_v@{kAs]ciCwj@ogA{J_uCgOgiG{@_we@zOofNz@nd@aM",
+      "precision": 7,
+      "length": 76
+     },
+     "from": {
+      "name": "Stalingrad",
+      "lat": 48.88414399999999,
+      "lon": 2.3673482
+     },
+     "to": {
+      "name": "Bobigny - Pablo Picasso",
+      "lat": 48.906310000000005,
+      "lon": 2.4492594999999997
+     },
+     "intermediateStops": [
+      {
+       "name": "Jaurès",
+       "lat": 48.883022,
+       "lon": 2.3714389999999996
+      },
+      {
+       "name": "Laumière",
+       "lat": 48.885136,
+       "lon": 2.379391
+      },
+      {
+       "name": "Ourcq",
+       "lat": 48.886917,
+       "lon": 2.3866519999999993
+      },
+      {
+       "name": "Porte de Pantin",
+       "lat": 48.88844699999999,
+       "lon": 2.3920069999999996
+      },
+      {
+       "name": "Hoche",
+       "lat": 48.89129,
+       "lon": 2.403212
+      },
+      {
+       "name": "Église de Pantin",
+       "lat": 48.893166,
+       "lon": 2.4131196
+      },
+      {
+       "name": "Bobigny - Pantin - Raymond Queneau",
+       "lat": 48.895603,
+       "lon": 2.4263085999999996
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "duration": 120,
+     "legGeometry": {
+      "points": "wj`yc\\{_|um@msFb@EkR??kc@R{@@??CkSeb@d@adAl@??KorD??lYa@??pp@mL??bt@kI??|a@oA??Vma@",
+      "precision": 7,
+      "length": 22
+     },
+     "from": {
+      "name": "Bobigny - Pablo Picasso",
+      "lat": 48.906310000000005,
+      "lon": 2.4492594999999997
+     },
+     "to": {
+      "name": "END",
+      "lat": 48.9067,
+      "lon": 2.4497
+     },
+     "intermediateStops": []
+    }
+   ]
+  },
+  {
+   "duration": 1920,
+   "transfers": 1,
+   "startTime": "2026-12-28T07:05:00Z",
+   "endTime": "2026-12-28T07:37:00Z",
+   "legs": [
+    {
+     "mode": "WALK",
+     "duration": 60,
+     "legGeometry": {
+      "points": "mkuub\\u}iul@eNbgA",
+      "precision": 7,
+      "length": 2
+     },
+     "from": {
+      "name": "START",
+      "lat": 48.8484,
+      "lon": 2.3959
+     },
+     "to": {
+      "name": "Nation",
+      "lat": 48.848454,
+      "lon": 2.395799
+     },
+     "intermediateStops": []
+    },
+    {
+     "mode": "SUBWAY",
+     "duration": 720,
+     "headsign": "Porte Dauphine",
+     "routeShortName": "2",
+     "displayName": "2",
+     "routeColor": "0055c8",
+     "legGeometry": {
+      "points": "wjvub\\k}gul@vdHwhA?g~D_IcuBgOo~BooB_uRos@gyDkz@{jDgkA{{C{dBkoCoyBwdColAchA_eAgm@ox@{Twt@kMwwAwBo{AzTk_UbpG_oKrxD{dBfuAod@z^kd_@rmVcq{@zso@ocCb|AozDf`IocMfrY_mBjbGsnIz|c@k_Af`Dgw@~gBgr@zw@obAnx@{kgAfeb@s|GjjCwrAns@c|AfuAs`i@fun@whKvxMo~GfvHsjFjtCkqGvvD{nBzqCk{`@jkm@gud@b|n@_gTfmTwtEbmFgu`BvwjBgfFbrFsyAv~@c|Aju@_yAbj@caBja@ooB~Mwy|@nZrtAo\\",
+      "precision": 7,
+      "length": 55
+     },
+     "from": {
+      "name": "Nation",
+      "lat": 48.848454,
+      "lon": 2.395799
+     },
+     "to": {
+      "name": "Jaurès",
+      "lat": 48.881595999999995,
+      "lon": 2.3702972
+     },
+     "intermediateStops": [
+      {
+       "name": "Avron",
+       "lat": 48.851817999999994,
+       "lon": 2.3981037
+      },
+      {
+       "name": "Alexandre Dumas",
+       "lat": 48.85603,
+       "lon": 2.3948795999999994
+      },
+      {
+       "name": "Philippe Auguste",
+       "lat": 48.85816,
+       "lon": 2.3906161999999997
+      },
+      {
+       "name": "Père Lachaise",
+       "lat": 48.862263,
+       "lon": 2.3878554999999997
+      },
+      {
+       "name": "Ménilmontant",
+       "lat": 48.86628699999999,
+       "lon": 2.383773
+      },
+      {
+       "name": "Couronnes",
+       "lat": 48.86932,
+       "lon": 2.3805337000000004
+      },
+      {
+       "name": "Belleville",
+       "lat": 48.872314,
+       "lon": 2.3768305999999995
+      },
+      {
+       "name": "Colonel Fabien",
+       "lat": 48.87769699999999,
+       "lon": 2.3705760999999996
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "duration": 240,
+     "legGeometry": {
+      "points": "ut}ic\\k}vel@qsLbD??iBcZ??F_i@??HcL??qD_BuDaD{BwDcCsG??e^F??{YF??gr@yA??kUpLut@N??at@F??sPaU??ksAsqH??o|@cmF??yP}`@",
+      "precision": 7,
+      "length": 32
+     },
+     "from": {
+      "name": "Jaurès",
+      "lat": 48.881595999999995,
+      "lon": 2.3702972
+     },
+     "to": {
+      "name": "Jaurès",
+      "lat": 48.883022,
+      "lon": 2.3714389999999996
+     },
+     "intermediateStops": []
+    },
+    {
+     "mode": "SUBWAY",
+     "duration": 780,
+     "headsign": "Bobigny - Pablo Picasso",
+     "routeShortName": "5",
+     "displayName": "5",
+     "routeColor": "ff5a00",
+     "legGeometry": {
+      "points": "woyjc\\kdlfl@g|@~CoUg~Do`Bo{Kw{DovUkpJscj@cuQ{agAkzEkwXc|F_x]_jUglsAo_^obtBwtJwdk@o}Jw`m@ovZoleBod@g~DgpAonTgzFg|h@s`Zc`lCclIo{s@skMgqiAskHgfs@{iGgks@kiAg{MgfAkhI_eAsyFoqAk}Fo|C_cL{iLsn]khD_tK_zCchKo{AsyFwt@oaDoUkjCvBcQgaA{jIwaGo|f@szH_{m@sbEou]_wB_qT{uFwif@_q@ocH{_BsdNcfQg|kA{r@gcEsq@w}Csb@scBoi@{dBo{Ac`Es{@ckBgsBgoDk_AwrA{aA_oAg}B{}BojBgzAsyAs`AwrAkp@wkB_v@{kAs]ciCwj@ogA{J_uCgOgiG{@_we@zOofNz@nd@aM",
+      "precision": 7,
+      "length": 65
+     },
+     "from": {
+      "name": "Jaurès",
+      "lat": 48.883022,
+      "lon": 2.3714389999999996
+     },
+     "to": {
+      "name": "Bobigny - Pablo Picasso",
+      "lat": 48.906310000000005,
+      "lon": 2.4492594999999997
+     },
+     "intermediateStops": [
+      {
+       "name": "Laumière",
+       "lat": 48.885136,
+       "lon": 2.379391
+      },
+      {
+       "name": "Ourcq",
+       "lat": 48.886917,
+       "lon": 2.3866519999999993
+      },
+      {
+       "name": "Porte de Pantin",
+       "lat": 48.88844699999999,
+       "lon": 2.3920069999999996
+      },
+      {
+       "name": "Hoche",
+       "lat": 48.89129,
+       "lon": 2.403212
+      },
+      {
+       "name": "Église de Pantin",
+       "lat": 48.893166,
+       "lon": 2.4131196
+      },
+      {
+       "name": "Bobigny - Pantin - Raymond Queneau",
+       "lat": 48.895603,
+       "lon": 2.4263085999999996
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "duration": 120,
+     "legGeometry": {
+      "points": "wj`yc\\{_|um@msFb@EkR??kc@R{@@??CkSeb@d@adAl@??KorD??lYa@??pp@mL??bt@kI??|a@oA??Vma@",
+      "precision": 7,
+      "length": 22
+     },
+     "from": {
+      "name": "Bobigny - Pablo Picasso",
+      "lat": 48.906310000000005,
+      "lon": 2.4492594999999997
+     },
+     "to": {
+      "name": "END",
+      "lat": 48.9067,
+      "lon": 2.4497
+     },
+     "intermediateStops": []
+    }
+   ]
+  }
+ ],
+ "direct": []
+}

@@ -1,0 +1,727 @@
+{
+ "_aide": "Dictionnaire de la pertinence, modifiable. Écrire les mots comme dans une offre : majuscules, accents, féminin et pluriel sont gérés automatiquement (« assistante » = « assistant »). « metiers » : chaque ligne est un groupe de synonymes, le premier sert de nom. « mots_generiques » : mots de métier qui comptent peu seuls (« agent », « assistant »). Les autres listes : nom -> variantes. « diplomes » : niveau 3 (CAP) à 8 (doctorat). Après une modification, relancer le programme.",
+ "metiers": [
+  [
+   "agent d'accueil",
+   "hôte d'accueil",
+   "hôtesse d'accueil",
+   "chargé d'accueil",
+   "agent d'accueil et d'information",
+   "réceptionniste",
+   "standardiste",
+   "hôte de caisse"
+  ],
+  [
+   "assistant administratif",
+   "agent administratif",
+   "employé administratif",
+   "adjoint administratif",
+   "secrétaire administratif",
+   "gestionnaire administratif",
+   "employé de bureau",
+   "assistant de gestion",
+   "back office",
+   "gestionnaire back office",
+   "opérateur de saisie",
+   "agent de saisie"
+  ],
+  [
+   "secrétaire",
+   "secrétaire polyvalent",
+   "assistant de direction",
+   "office manager"
+  ],
+  [
+   "secrétaire médical",
+   "assistant médical",
+   "secrétaire médico-social",
+   "agent d'accueil médical"
+  ],
+  [
+   "comptable",
+   "aide comptable",
+   "assistant comptable",
+   "gestionnaire comptable",
+   "comptable fournisseurs",
+   "comptable clients"
+  ],
+  [
+   "gestionnaire de paie",
+   "assistant paie",
+   "technicien paie"
+  ],
+  [
+   "assistant ressources humaines",
+   "assistant RH",
+   "chargé de recrutement",
+   "gestionnaire RH"
+  ],
+  [
+   "assistant commercial",
+   "assistant ADV",
+   "administration des ventes",
+   "gestionnaire ADV"
+  ],
+  [
+   "commercial",
+   "attaché commercial",
+   "technico-commercial",
+   "chargé d'affaires",
+   "business developer",
+   "ingénieur commercial"
+  ],
+  [
+   "conseiller clientèle",
+   "chargé de clientèle",
+   "téléconseiller",
+   "conseiller client",
+   "conseiller relation client",
+   "téléopérateur",
+   "chargé de relation client"
+  ],
+  [
+   "vendeur",
+   "conseiller de vente",
+   "employé de libre-service",
+   "équipier de vente",
+   "hôte de vente"
+  ],
+  [
+   "caissier",
+   "hôte de caisse",
+   "employé de caisse"
+  ],
+  [
+   "agent de sécurité",
+   "agent de surveillance",
+   "vigile",
+   "agent SSIAP",
+   "agent de prévention"
+  ],
+  [
+   "agent d'entretien",
+   "agent de propreté",
+   "agent de nettoyage",
+   "technicien de surface",
+   "femme de ménage",
+   "agent de service"
+  ],
+  [
+   "préparateur de commandes",
+   "magasinier",
+   "cariste",
+   "manutentionnaire",
+   "agent logistique",
+   "opérateur logistique",
+   "employé logistique"
+  ],
+  [
+   "chauffeur livreur",
+   "livreur",
+   "chauffeur poids lourd",
+   "chauffeur VL",
+   "coursier"
+  ],
+  [
+   "aide-soignant",
+   "aide soignant",
+   "auxiliaire de vie",
+   "accompagnant éducatif et social",
+   "aide à domicile",
+   "agent hospitalier",
+   "ASH"
+  ],
+  [
+   "infirmier",
+   "IDE",
+   "infirmier diplômé d'État"
+  ],
+  [
+   "auxiliaire de puériculture",
+   "assistant maternel",
+   "ATSEM",
+   "animateur petite enfance",
+   "agent petite enfance"
+  ],
+  [
+   "animateur",
+   "animateur périscolaire",
+   "animateur socioculturel"
+  ],
+  [
+   "éducateur spécialisé",
+   "moniteur éducateur",
+   "éducateur"
+  ],
+  [
+   "serveur",
+   "chef de rang",
+   "commis de salle",
+   "employé polyvalent de restauration",
+   "équipier polyvalent"
+  ],
+  [
+   "cuisinier",
+   "commis de cuisine",
+   "chef de partie",
+   "second de cuisine",
+   "chef cuisinier",
+   "plongeur"
+  ],
+  [
+   "réceptionniste d'hôtel",
+   "réceptionniste",
+   "night auditor",
+   "veilleur de nuit"
+  ],
+  [
+   "développeur",
+   "développeur web",
+   "développeur informatique",
+   "ingénieur logiciel",
+   "programmeur"
+  ],
+  [
+   "technicien informatique",
+   "technicien support",
+   "technicien helpdesk",
+   "support informatique",
+   "administrateur systèmes"
+  ],
+  [
+   "chargé de communication",
+   "community manager",
+   "assistant communication",
+   "chargé de marketing"
+  ],
+  [
+   "agent immobilier",
+   "négociateur immobilier",
+   "gestionnaire locatif",
+   "assistant de copropriété"
+  ],
+  [
+   "agent de production",
+   "opérateur de production",
+   "ouvrier de production",
+   "conducteur de ligne"
+  ],
+  [
+   "technicien de maintenance",
+   "agent de maintenance",
+   "électricien",
+   "électrotechnicien"
+  ],
+  [
+   "maçon",
+   "ouvrier du bâtiment",
+   "manœuvre",
+   "aide maçon"
+  ],
+  [
+   "plombier",
+   "chauffagiste",
+   "plombier chauffagiste"
+  ],
+  [
+   "formateur",
+   "professeur",
+   "enseignant"
+  ],
+  [
+   "chargé de mission",
+   "chef de projet",
+   "coordinateur",
+   "chargé de projet"
+  ]
+ ],
+ "mots_generiques": [
+  "agent",
+  "assistant",
+  "adjoint",
+  "employé",
+  "chargé",
+  "gestionnaire",
+  "technicien",
+  "opérateur",
+  "conseiller",
+  "responsable",
+  "chef",
+  "aide",
+  "équipier",
+  "ouvrier",
+  "polyvalent",
+  "service",
+  "collaborateur"
+ ],
+ "competences": {
+  "accueil du public": [
+   "accueil du public",
+   "accueil physique",
+   "accueil téléphonique",
+   "accueil des visiteurs",
+   "accueillir",
+   "accueil clients",
+   "accueil"
+  ],
+  "standard téléphonique": [
+   "standard téléphonique",
+   "standard",
+   "appels entrants",
+   "gestion des appels",
+   "permanence téléphonique"
+  ],
+  "orientation et information": [
+   "orienter",
+   "orientation du public",
+   "renseigner",
+   "information du public"
+  ],
+  "gestion du courrier": [
+   "courrier",
+   "gestion du courrier",
+   "tri du courrier",
+   "affranchissement"
+  ],
+  "saisie de données": [
+   "saisie",
+   "saisie de données",
+   "saisie informatique",
+   "encodage"
+  ],
+  "classement et archivage": [
+   "classement",
+   "archivage",
+   "archiver",
+   "gestion documentaire"
+  ],
+  "gestion administrative": [
+   "gestion administrative",
+   "suivi administratif",
+   "tâches administratives",
+   "travaux administratifs",
+   "dossiers administratifs"
+  ],
+  "rédaction": [
+   "rédaction",
+   "rédiger",
+   "rédaction de courriers",
+   "comptes rendus",
+   "prise de notes"
+  ],
+  "gestion d'agenda": [
+   "agenda",
+   "gestion d'agenda",
+   "prise de rendez-vous",
+   "rendez-vous",
+   "planning"
+  ],
+  "facturation": [
+   "facturation",
+   "factures",
+   "devis",
+   "relances clients",
+   "encaissement"
+  ],
+  "comptabilité": [
+   "comptabilité",
+   "rapprochement bancaire",
+   "écritures comptables",
+   "lettrage",
+   "TVA",
+   "bilan"
+  ],
+  "paie": [
+   "paie",
+   "bulletins de salaire",
+   "déclarations sociales",
+   "DSN"
+  ],
+  "relation client": [
+   "relation client",
+   "service client",
+   "satisfaction client",
+   "réclamations",
+   "fidélisation",
+   "conseil client"
+  ],
+  "vente": [
+   "vente",
+   "encaissement",
+   "mise en rayon",
+   "merchandising",
+   "conseil à la vente",
+   "objectifs de vente"
+  ],
+  "prospection": [
+   "prospection",
+   "développement commercial",
+   "négociation",
+   "portefeuille clients"
+  ],
+  "gestion des stocks": [
+   "gestion des stocks",
+   "inventaire",
+   "réception des marchandises",
+   "approvisionnement"
+  ],
+  "préparation de commandes": [
+   "préparation de commandes",
+   "picking",
+   "colisage",
+   "expédition"
+  ],
+  "conduite de chariot": [
+   "CACES",
+   "chariot élévateur",
+   "transpalette"
+  ],
+  "nettoyage": [
+   "nettoyage",
+   "entretien des locaux",
+   "propreté",
+   "bionettoyage",
+   "désinfection"
+  ],
+  "sécurité": [
+   "sécurité incendie",
+   "SSIAP",
+   "contrôle d'accès",
+   "ronde",
+   "surveillance",
+   "sûreté"
+  ],
+  "soins": [
+   "soins",
+   "aide à la toilette",
+   "prise de constantes",
+   "soins d'hygiène"
+  ],
+  "accompagnement des personnes": [
+   "accompagnement",
+   "aide à la personne",
+   "personnes âgées",
+   "personnes handicapées",
+   "maintien à domicile"
+  ],
+  "petite enfance": [
+   "petite enfance",
+   "enfants",
+   "crèche",
+   "périscolaire"
+  ],
+  "animation": [
+   "animation",
+   "activités",
+   "ateliers",
+   "projets d'animation"
+  ],
+  "cuisine": [
+   "cuisine",
+   "préparation des repas",
+   "HACCP",
+   "plonge"
+  ],
+  "service en salle": [
+   "service en salle",
+   "service",
+   "mise en place",
+   "débarrassage"
+  ],
+  "gestion des ressources humaines": [
+   "ressources humaines",
+   "recrutement",
+   "gestion du personnel",
+   "administration du personnel",
+   "onboarding"
+  ],
+  "communication": [
+   "communication",
+   "réseaux sociaux",
+   "newsletter",
+   "site internet",
+   "événementiel"
+  ],
+  "organisation": [
+   "organisation",
+   "rigueur",
+   "sens de l'organisation",
+   "priorisation",
+   "autonomie"
+  ],
+  "gestion des plaintes": [
+   "médiation",
+   "gestion des conflits",
+   "gestion des incivilités"
+  ],
+  "marchés publics": [
+   "marchés publics",
+   "commande publique",
+   "collectivité territoriale",
+   "fonction publique"
+  ],
+  "secrétariat médical": [
+   "dossier patient",
+   "dossiers médicaux",
+   "terminologie médicale",
+   "carte vitale",
+   "tiers payant"
+  ],
+  "support informatique": [
+   "support utilisateurs",
+   "dépannage",
+   "assistance informatique",
+   "résolution d'incidents",
+   "ticketing"
+  ],
+  "développement logiciel": [
+   "développement",
+   "programmation",
+   "base de données",
+   "API"
+  ],
+  "conduite": [
+   "permis de conduire",
+   "permis VL",
+   "permis PL",
+   "permis poids lourd",
+   "FIMO",
+   "conduite"
+  ],
+  "maintenance": [
+   "maintenance",
+   "dépannage",
+   "maintenance préventive",
+   "électricité",
+   "habilitation électrique"
+  ],
+  "production": [
+   "production",
+   "conditionnement",
+   "chaîne de production",
+   "contrôle qualité",
+   "ligne de production"
+  ],
+  "bâtiment": [
+   "chantier",
+   "maçonnerie",
+   "coffrage",
+   "second œuvre",
+   "gros œuvre"
+  ],
+  "formation": [
+   "formation",
+   "pédagogie",
+   "animation de formations"
+  ]
+ },
+ "outils": {
+  "Excel": [
+   "Excel",
+   "tableur",
+   "tableaux croisés dynamiques"
+  ],
+  "Word": [
+   "Word",
+   "traitement de texte"
+  ],
+  "PowerPoint": [
+   "PowerPoint"
+  ],
+  "Pack Office": [
+   "Pack Office",
+   "Microsoft Office",
+   "suite Office",
+   "bureautique"
+  ],
+  "Outlook": [
+   "Outlook",
+   "messagerie"
+  ],
+  "Google Workspace": [
+   "Google Workspace",
+   "Google Sheets",
+   "Google Docs",
+   "Gmail"
+  ],
+  "Sage": [
+   "Sage"
+  ],
+  "Cegid": [
+   "Cegid"
+  ],
+  "SAP": [
+   "SAP"
+  ],
+  "EBP": [
+   "EBP"
+  ],
+  "Salesforce": [
+   "Salesforce"
+  ],
+  "CRM": [
+   "CRM",
+   "logiciel de gestion client"
+  ],
+  "ERP": [
+   "ERP",
+   "progiciel de gestion"
+  ],
+  "Doctolib": [
+   "Doctolib"
+  ],
+  "logiciel de caisse": [
+   "logiciel de caisse",
+   "caisse enregistreuse",
+   "TPE"
+  ],
+  "Canva": [
+   "Canva"
+  ],
+  "Photoshop": [
+   "Photoshop",
+   "suite Adobe"
+  ],
+  "WordPress": [
+   "WordPress"
+  ],
+  "Python": [
+   "Python"
+  ],
+  "JavaScript": [
+   "JavaScript",
+   "TypeScript",
+   "React",
+   "Node"
+  ],
+  "Java": [
+   "Java"
+  ],
+  "SQL": [
+   "SQL",
+   "MySQL",
+   "PostgreSQL"
+  ],
+  "Windows": [
+   "Windows",
+   "Active Directory"
+  ],
+  "standard téléphonique (outil)": [
+   "autocommutateur",
+   "logiciel de téléphonie"
+  ]
+ },
+ "diplomes": {
+  "CAP / BEP": {
+   "niveau": 3,
+   "variantes": [
+    "CAP",
+    "BEP"
+   ]
+  },
+  "Bac": {
+   "niveau": 4,
+   "variantes": [
+    "Bac",
+    "baccalauréat",
+    "bac pro",
+    "bac professionnel",
+    "niveau bac"
+   ]
+  },
+  "BTS / DUT / Bac+2": {
+   "niveau": 5,
+   "variantes": [
+    "BTS",
+    "DUT",
+    "BUT",
+    "bac+2",
+    "DEUG"
+   ]
+  },
+  "Licence / Bac+3": {
+   "niveau": 6,
+   "variantes": [
+    "Licence",
+    "licence professionnelle",
+    "bac+3",
+    "bachelor"
+   ]
+  },
+  "Master / Bac+5": {
+   "niveau": 7,
+   "variantes": [
+    "Master",
+    "bac+5",
+    "diplôme d'ingénieur",
+    "école de commerce"
+   ]
+  },
+  "Doctorat": {
+   "niveau": 8,
+   "variantes": [
+    "doctorat",
+    "PhD"
+   ]
+  },
+  "Diplôme d'aide-soignant": {
+   "niveau": 4,
+   "variantes": [
+    "DEAS",
+    "diplôme d'État d'aide-soignant",
+    "diplôme d'aide-soignant"
+   ]
+  },
+  "Diplôme d'infirmier": {
+   "niveau": 6,
+   "variantes": [
+    "diplôme d'État d'infirmier",
+    "DEI"
+   ]
+  },
+  "BAFA": {
+   "niveau": 0,
+   "variantes": [
+    "BAFA",
+    "BAFD"
+   ]
+  },
+  "Titre professionnel": {
+   "niveau": 0,
+   "variantes": [
+    "titre professionnel"
+   ]
+  }
+ },
+ "langues": {
+  "Anglais": [
+   "anglais",
+   "English"
+  ],
+  "Espagnol": [
+   "espagnol",
+   "Spanish"
+  ],
+  "Allemand": [
+   "allemand",
+   "German"
+  ],
+  "Italien": [
+   "italien"
+  ],
+  "Portugais": [
+   "portugais"
+  ],
+  "Arabe": [
+   "arabe"
+  ],
+  "Chinois": [
+   "chinois",
+   "mandarin"
+  ],
+  "Langue des signes": [
+   "langue des signes",
+   "LSF"
+  ]
+ }
+}

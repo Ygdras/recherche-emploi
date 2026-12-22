@@ -1,8 +1,6 @@
-"""Lecture du CV (PDF, Word, texte) et score de pertinence CV / offre."""
-import math
+"""Lecture du CV (PDF, Word, texte). Le score de pertinence est dans pertinence.py."""
 import re
 import unicodedata
-from collections import Counter
 from pathlib import Path
 
 MOTS_VIDES = set("""
@@ -42,38 +40,3 @@ def _sans_accents(t: str) -> str:
 def mots(texte: str) -> list[str]:
     t = _sans_accents((texte or "").lower())
     return [m for m in re.findall(r"[a-z0-9+#]{2,}", t) if m not in MOTS_VIDES and not m.isdigit()]
-
-
-def scorer(texte_cv: str, mots_cles: str, offres: list) -> None:
-    """Attribue à chaque offre un score de 0 à 100 et la liste des mots communs avec le CV."""
-    profil = mots(texte_cv) + mots(mots_cles) * 3  # les mots-clés saisis comptent davantage
-    if not profil or not offres:
-        for o in offres:
-            o.score, o.mots_communs = 0.0, []
-        return
-    docs = [Counter(mots(f"{o.titre} {o.titre} {o.description}")) for o in offres]
-    n = len(docs) + 1
-    df = Counter()
-    for d in docs + [Counter(profil)]:
-        df.update(d.keys())
-    idf = {m: math.log((n + 1) / (c + 0.5)) for m, c in df.items()}
-
-    def vecteur(c: Counter) -> dict:
-        v = {m: (1 + math.log(k)) * idf.get(m, 0) for m, k in c.items()}
-        norme = math.sqrt(sum(x * x for x in v.values())) or 1
-        return {m: x / norme for m, x in v.items()}
-
-    vp = vecteur(Counter(profil))
-    cles = set(mots(mots_cles))
-    bruts = []
-    for o, d in zip(offres, docs):
-        vo = vecteur(d)
-        sim = sum(x * vo.get(m, 0) for m, x in vp.items())
-        titre = set(mots(o.titre))
-        bonus = 0.15 * (len(cles & titre) / len(cles)) if cles else 0
-        bruts.append(sim + bonus)
-        communs = sorted((m for m in vo if m in vp), key=lambda m: -(vo[m] * vp[m]))
-        o.mots_communs = communs[:6]
-    haut = max(bruts) or 1
-    for o, b in zip(offres, bruts):
-        o.score = round(100 * b / haut)

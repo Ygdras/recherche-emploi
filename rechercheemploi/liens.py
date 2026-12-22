@@ -25,3 +25,11 @@ def liens_recherche(mots: str, ville: str = "", rayon_km: int = 0, insee: str = 
                                    {"query": mots, "aroundQuery": ville}, via=quote),
     }
 
+
+_GOOGLE = {"Voiture": "driving", "Transports en commun": "transit", "Vélo": "bicycling", "À pied": "walking"}
+
+
+def itineraire_google(depart: str, arrivee: str, transport: str) -> str:
+    """Itinéraire à ouvrir dans Google Maps (adresse publique, sans clé)."""
+    return "https://www.google.com/maps/dir/?" + urlencode(
+        {"api": 1, "origin": depart, "destination": arrivee, "travelmode": _GOOGLE.get(transport, "transit")})

@@ -4,7 +4,8 @@ from dataclasses import dataclass, field, asdict
 
 @dataclass
 class Offre:
-    source: str            # "France Travail", "Adzuna", "LinkedIn", "Manuel"
+    source: str            # "France Travail", "France Travail (site)", "Adzuna", "Meteojob", "Service public",
+                           # "LinkedIn", "Bot", "Manuel"
     source_id: str
     titre: str
     entreprise: str = ""
@@ -24,7 +25,11 @@ class Offre:
     trajet_min: float | None = None
     trajet_estime: bool = False
     score: float = 0.0
-    mots_communs: list = field(default_factory=list)
+    mots_communs: list = field(default_factory=list)   # compétences, outils… communs avec le CV
+    manquantes: list = field(default_factory=list)     # demandés par l'offre, absents du CV
+    pourquoi: str = ""                                  # explication courte du score
+    ia_pertinent: bool | None = None                    # avis de l'IA (offres proches du seuil), None = pas d'avis
+    ia_raison: str = ""
 
     @property
     def cle(self) -> str:

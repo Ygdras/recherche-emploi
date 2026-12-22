@@ -49,6 +49,11 @@ class Stockage:
             lignes.append(d)
         return lignes
 
+    def avis_ia(self) -> dict:
+        """Avis déjà donnés par l'IA : {clé: (pertinente, raison)}."""
+        return {d["cle"]: (d["offre"].ia_pertinent, d["offre"].ia_raison)
+                for d in self.lister(avec_masquees=True) if d["offre"].ia_pertinent is not None}
+
     def get(self, cle: str) -> dict | None:
         for d in self.lister(avec_masquees=True):
             if d["cle"] == cle:
