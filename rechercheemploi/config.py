@@ -70,6 +70,9 @@ DEFAULTS = {
     "lettre_modele": DEFAULT_LETTER,
     "relance_jours": 7,
     "auto_heure": "08:00",
+    "mode_sombre": False,
+    "criteres_deplies": False,  # « Plus de critères » ouvert dans l'écran Recherche
+    "colonnes_cachees": [],     # colonnes retirées de la liste des offres
     "anthropic_api_key": "",
 }
 
@@ -95,6 +98,26 @@ def load() -> dict:
 def save(settings: dict) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     SETTINGS_FILE.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def resume_criteres(r: dict) -> str:
+    """Critères repliés sous « Plus de critères », en une phrase : un filtre actif ne doit jamais passer inaperçu."""
+    m = [f"trajet {r['trajet_max_min']} min max ({r['transport'].lower()})" if r.get("trajet_max_min")
+         else f"trajet sans limite ({r['transport'].lower()})"]
+    unite = r["salaire_unite"].replace(" brut", "")
+    if r["salaire_mode"] == "Au moins le SMIC":
+        m.append("au moins le SMIC")
+    elif r["salaire_mode"] == "Minimum":
+        m.append(f"au moins {r['salaire_min']} {unite}")
+    elif r["salaire_mode"].startswith("Tranche"):
+        m.append(f"de {r['salaire_min']} à {r['salaire_max']} {unite}")
+    if r["salaire_mode"] != "Peu importe" and not r["garder_salaire_inconnu"]:
+        m.append("salaire indiqué obligatoire")
+    exclus = [x.strip() for x in r.get("mots_exclus", "").replace(",", ";").split(";") if x.strip()]
+    if exclus:
+        m.append("sans «\u00a0" + "\u00a0», «\u00a0".join(exclus[:3]) + "\u00a0»" + ("…" if len(exclus) > 3 else ""))
+    texte = " · ".join(m)
+    return texte[0].upper() + texte[1:]
 
 
 def source_configuree(r: dict) -> bool:

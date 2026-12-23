@@ -18,6 +18,8 @@ if __name__ == "__main__":
     dossier = _argument("--dossier")
     if dossier:  # avant tout import : config lit cette variable au chargement
         os.environ["RECHERCHE_EMPLOI_DIR"] = dossier
+    from rechercheemploi.theme import nettete_windows
+    nettete_windows()
     if "--auto" in sys.argv:
         from rechercheemploi import automatique
         resume = automatique.executer()

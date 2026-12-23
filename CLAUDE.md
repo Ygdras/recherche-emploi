@@ -20,6 +20,11 @@
 - Une offre masquée à la main reste dans la liste, grisée et en bas (`arbre.en_bas`) ; ne jamais la retirer.
 - Score : pastille image dans la colonne `#0` (`couleurs.pastille`), un Treeview ne sait pas colorer une seule case.
   Le tri utilise `arbre.valeurs` (valeurs brutes), pas le texte affiché.
+- Apparence (`theme.py`) : jamais de couleur en dur dans `interface.py`, utiliser les styles `Discret`, `Lien`, `Alerte.TLabel`
+  et l'attribut `role` des `tk.Text`/`Canvas` ; toute taille en pixels passe par `App._px()` ; ouvrir les fenêtres avec
+  `App._fenetre()`. Vérifier les deux modes.
+- Un critère replié (« Plus de critères ») doit apparaître dans `config.resume_criteres`.
+- Un favori, une candidature ou une offre masquée à la main n'est jamais écarté (`App._raison`).
 - La carte a son propre thread (`App._demander_trajet`), pour fonctionner pendant une recherche.
 - Salaires stockés en **brut annuel** (`salaire_min`/`salaire_max`), affichés en brut mensuel.
 - Règles à respecter :

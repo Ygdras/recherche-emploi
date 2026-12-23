@@ -19,7 +19,9 @@ class Stockage:
             cle TEXT PRIMARY KEY, data TEXT NOT NULL,
             ajoutee_le TEXT, en_ligne TEXT DEFAULT '', verifiee_le TEXT DEFAULT '',
             statut TEXT DEFAULT '', candidature_le TEXT DEFAULT '', relance_le TEXT DEFAULT '',
-            notes TEXT DEFAULT '', masquee INTEGER DEFAULT 0)""")
+            notes TEXT DEFAULT '', masquee INTEGER DEFAULT 0, favori INTEGER DEFAULT 0)""")
+        if "favori" not in {r["name"] for r in self.db.execute("PRAGMA table_info(offres)")}:  # base d'avant la 1.7
+            self.db.execute("ALTER TABLE offres ADD COLUMN favori INTEGER DEFAULT 0")
         self.db.commit()
 
     def enregistrer(self, offres: list[Offre]) -> int:

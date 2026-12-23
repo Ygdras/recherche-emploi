@@ -46,15 +46,17 @@ def _police(taille: int):
 
 
 @lru_cache(maxsize=256)
-def pastille(score: int, pale: bool = False, largeur: int = 40, hauteur: int = 18) -> Image.Image:
-    """Image du score : rectangle arrondi coloré avec le nombre. `pale` : offre masquée, écartée ou expirée."""
+def pastille(score: int, pale: bool = False, largeur: int = 40, hauteur: int = 18,
+             estompe: int = 235) -> Image.Image:
+    """Image du score : rectangle arrondi coloré avec le nombre. `pale` : offre masquée, écartée ou expirée,
+    mélangée au gris `estompe` (clair ou foncé selon le mode)."""
     fond = rvb(score)
     if pale:
-        fond = tuple(round(v + (235 - v) * 0.65) for v in fond)
+        fond = tuple(round(v + (estompe - v) * 0.65) for v in fond)
     k = 4  # dessinée 4 fois plus grande puis réduite : bords lisses
     im = Image.new("RGBA", (largeur * k, hauteur * k), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((0, 0, largeur * k - 1, hauteur * k - 1), radius=7 * k, fill=fond + (255,))
-    d.text((largeur * k / 2, hauteur * k / 2), str(score), font=_police(13 * k), anchor="mm",
-           fill="#777777" if pale else texte_sur(fond))
+    d.rounded_rectangle((0, 0, largeur * k - 1, hauteur * k - 1), radius=round(hauteur * 7 / 18) * k, fill=fond + (255,))
+    d.text((largeur * k / 2, hauteur * k / 2), str(score), font=_police(round(hauteur * 13 / 18) * k), anchor="mm",
+           fill=("#777777" if estompe > 128 else "#A8ADB5") if pale else texte_sur(fond))
     return im.resize((largeur, hauteur), Image.Resampling.LANCZOS)

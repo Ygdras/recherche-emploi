@@ -7,8 +7,8 @@ from openpyxl.formatting.rule import ColorScaleRule
 
 ENTETES = ["Score", "Titre", "Pourquoi", "Entreprise", "Lieu", "Trajet (min)", "Contrat", "Salaire", "Salaire min (€ brut/mois)",
            "Source", "Publiée le", "Toujours en ligne", "Vérifiée le", "Statut candidature", "Candidature le",
-           "Relance le", "Contact", "Mots communs avec le CV", "Notes", "Lien"]
-LARGEURS = [8, 45, 55, 28, 26, 12, 11, 30, 14, 14, 12, 12, 12, 16, 14, 12, 28, 35, 30, 50]
+           "Relance le", "Favori", "Contact", "Mots communs avec le CV", "Notes", "Lien"]
+LARGEURS = [8, 45, 55, 28, 26, 12, 11, 30, 14, 14, 12, 12, 12, 16, 14, 12, 9, 28, 35, 30, 50]
 
 
 def pourquoi(d: dict) -> str:
@@ -33,7 +33,7 @@ def exporter(lignes: list[dict], chemin: str) -> None:
         trajet = None if o.trajet_min is None else (f"~{int(o.trajet_min)}" if o.trajet_estime else int(o.trajet_min))
         ws.append([o.score, o.titre, pourquoi(d), o.entreprise, o.lieu, trajet, o.contrat, o.salaire_texte, round(o.salaire_min / 12) if o.salaire_min else None,
                    o.source, o.date_publication, d.get("en_ligne", ""), d.get("verifiee_le", ""), d.get("statut", ""),
-                   d.get("candidature_le", ""), d.get("relance_le", ""), o.email_contact, ", ".join(o.mots_communs),
+                   d.get("candidature_le", ""), d.get("relance_le", ""), "Oui" if d.get("favori") else "", o.email_contact, ", ".join(o.mots_communs),
                    d.get("notes", ""), o.url])
     for i, w in enumerate(LARGEURS, 1):
         ws.column_dimensions[get_column_letter(i)].width = w
