@@ -1,5 +1,6 @@
 """Petits éléments d'interface réutilisables : bulle d'aide, filtre de score, tri des tableaux."""
 import tkinter as tk
+from tkinter import ttk
 
 from PIL import Image, ImageTk
 
@@ -27,7 +28,7 @@ class InfoBulle:
         f = self._fenetre = tk.Toplevel(self.widget)
         f.wm_overrideredirect(True)
         f.wm_geometry(f"+{x + 12}+{y + 18}")
-        tk.Label(f, text=texte, background="#FFFFE1", relief="solid", borderwidth=1, padx=6, pady=3,
+        tk.Label(f, text=texte, background="#FFFFE1", foreground="#000000", relief="solid", borderwidth=1, padx=6, pady=3,
                  justify="left", wraplength=340).pack()
 
     def cacher(self) -> None:
@@ -41,10 +42,13 @@ class InfoBulle:
 
 class FiltreScore(tk.Canvas):
     """Barre rouge -> vert foncé avec deux poignées : garde les scores entre les deux."""
-    MARGE, HAUT, EPAIS = 14, 5, 10
 
-    def __init__(self, parent, mini: int, maxi: int, change, largeur: int = 210):
-        super().__init__(parent, width=largeur, height=36, highlightthickness=0, cursor="hand2",
+    def __init__(self, parent, mini: int, maxi: int, change, largeur: int = 210, echelle: float = 1):
+        self.k = echelle
+        self.MARGE, self.HAUT, self.EPAIS = (round(v * echelle) for v in (14, 5, 10))
+        largeur = round(largeur * echelle)
+        self._gris, self._encre = "#DADADA", "#333333"
+        super().__init__(parent, width=largeur, height=round(36 * echelle), highlightthickness=0, cursor="hand2",
                          background="#F0F0F0")
         self.long = largeur - 2 * self.MARGE
         self.change = change
@@ -56,6 +60,11 @@ class FiltreScore(tk.Canvas):
         self._barre = ImageTk.PhotoImage(im, master=self)
         self.bind("<Button-1>", self._prendre)
         self.bind("<B1-Motion>", self._glisser)
+        self._dessiner()
+
+    def colorer(self, c: dict) -> None:
+        self.configure(background=c["fond"])
+        self._gris, self._encre = c["masquee"], c["texte"]
         self._dessiner()
 
     def _x(self, v):
@@ -71,15 +80,16 @@ class FiltreScore(tk.Canvas):
         bas = self.HAUT + self.EPAIS
         for x1, x2 in ((self.MARGE, a), (b, self.MARGE + self.long)):  # partie écartée : grisée
             if x2 > x1:
-                self.create_rectangle(x1, self.HAUT, x2, bas, fill="#DADADA", outline="")
+                self.create_rectangle(x1, self.HAUT, x2, bas, fill=self._gris, outline="")
         for v, x in zip(self.valeurs, (a, b)):
-            self.create_rectangle(x - 4, self.HAUT - 3, x + 4, bas + 3, fill="white", outline="#444444")
+            self.create_rectangle(x - 4 * self.k, self.HAUT - 3, x + 4 * self.k, bas + 3, fill="white", outline="#444444")
         ta, tb = a, b
-        if tb - ta < 24:  # nombres trop proches : on les écarte
-            milieu = min(max((ta + tb) / 2, self.MARGE + 12), self.MARGE + self.long - 12)
-            ta, tb = milieu - 12, milieu + 12
+        ecart = 12 * self.k
+        if tb - ta < 2 * ecart:  # nombres trop proches : on les écarte
+            milieu = min(max((ta + tb) / 2, self.MARGE + ecart), self.MARGE + self.long - ecart)
+            ta, tb = milieu - ecart, milieu + ecart
         for v, x in zip(self.valeurs, (ta, tb)):
-            self.create_text(x, bas + 11, text=str(v), font=("Segoe UI", 8), fill="#333333")
+            self.create_text(x, bas + 11 * self.k, text=str(v), font=("Segoe UI", 8), fill=self._encre)
 
     def _prendre(self, e):
         v = self._valeur(e.x)
@@ -97,6 +107,34 @@ class FiltreScore(tk.Canvas):
             self.valeurs = [mini, maxi]
             self._dessiner()
             self.change(mini, maxi)
+
+
+class PageDefilante(ttk.Frame):
+    """Page avec barre de défilement : placer le contenu dans `corps`."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.toile = tk.Canvas(self, highlightthickness=0)
+        self.toile.role = "fond"
+        barre = ttk.Scrollbar(self, orient="vertical", command=self.toile.yview)
+        self.corps = ttk.Frame(self.toile, padding=12)
+        fenetre = self.toile.create_window((0, 0), window=self.corps, anchor="nw")
+        self.corps.bind("<Configure>", lambda e: self.toile.configure(scrollregion=self.toile.bbox("all")))
+        self.toile.bind("<Configure>", lambda e: self.toile.itemconfigure(
+            fenetre, width=max(e.width, self.corps.winfo_reqwidth())))
+        self.toile.configure(yscrollcommand=barre.set)
+        barre.pack(side="right", fill="y")
+        self.toile.pack(side="left", fill="both", expand=True)
+
+    def defiler(self, crans: int) -> None:
+        if self.corps.winfo_height() > self.toile.winfo_height():  # tout est déjà visible : rien à faire
+            self.toile.yview_scroll(crans, "units")
+
+
+def repartir(largeur: int, minis: dict, poids: dict) -> dict:
+    """Largeur de chaque colonne : son minimum, plus sa part de la place restante."""
+    reste, total = max(0, largeur - sum(minis.values())), sum(poids[c] for c in minis) or 1
+    return {c: m + int(reste * poids[c] / total) for c, m in minis.items()}
 
 
 def ordonner(ids: list, valeurs: dict, inverse: bool, en_bas=()) -> list:

@@ -177,7 +177,7 @@ def test_utilisee_seulement_si_cochee_et_sans_cle(monkeypatch, tmp_path):
     monkeypatch.setattr(recherche.francetravail_site, "rechercher",
                         lambda *a, **k: appels.append(k["jours_max"]) or [Offre(fts.SOURCE, "1", "Secrétaire", contrat="CDI")])
     monkeypatch.setattr(recherche.francetravail.FranceTravail, "rechercher", lambda *a, **k: [])
-    r = {**config.DEFAULTS, "mots_cles": "secrétaire", "csp_site": False, "meteojob_site": False}
+    r = {**config.DEFAULTS, "mots_cles": "secrétaire", "csp_site": False, "meteojob_site": False, "entreprises": []}
     assert r["ft_site"] is False
     with pytest.raises(ValueError, match="Aucune source"):
         recherche.lancer(r, journal=lambda m: None)

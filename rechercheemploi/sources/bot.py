@@ -142,8 +142,8 @@ class _Navigateur:
             self._robots[racine] = regles
         return self._robots[racine]
 
-    def ouvrir(self, url: str) -> tuple[str, str]:
-        """Renvoie (adresse finale, contenu HTML)."""
+    def ouvrir(self, url: str, types: tuple = ("html",)) -> tuple[str, str]:
+        """Renvoie (adresse finale, contenu). `types` : formats acceptés (« xml » pour un plan de site)."""
         for _ in range(REDIRECTIONS_MAX + 1):
             if _exclu(url):
                 raise PageIgnoree("LinkedIn interdit les robots")
@@ -163,7 +163,7 @@ class _Navigateur:
                 raise SiteArrete(f"le site refuse les robots (erreur {r.status_code})")
             if r.status_code != 200:
                 raise PageIgnoree(f"erreur {r.status_code}")
-            if "html" not in r.headers.get("Content-Type", "html").lower():
+            if not any(t in r.headers.get("Content-Type", "html").lower() for t in types):
                 raise PageIgnoree("ce n'est pas une page web")
             return url, _texte(r)
         raise PageIgnoree("trop de redirections")

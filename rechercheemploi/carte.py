@@ -73,8 +73,9 @@ def nettoyer_cache(jours: int = 30) -> None:
 
 
 class Carte(tk.Canvas):
-    def __init__(self, parent, hauteur: int = 230):
-        super().__init__(parent, height=hauteur, width=300, background="#E8E8E8", highlightthickness=1,
+    def __init__(self, parent, hauteur: int = 230, echelle: float = 1):
+        self._k = echelle
+        super().__init__(parent, height=round(hauteur * echelle), width=300, background="#E8E8E8", highlightthickness=1,
                          highlightbackground="#CCCCCC", cursor="fleur")
         self._images: dict = {}       # (z, x, y) -> PhotoImage
         self._demandees: set = set()
@@ -205,10 +206,11 @@ class Carte(tk.Canvas):
         if any(c in self._echecs for c in voulues) and not any(c in self._images for c in voulues):
             self._etiquette(larg / 2, haut / 2, "Fond de carte indisponible (Internet ?)", "white", "#666666")
         for i, (signe, sens) in enumerate((("+", 1), ("−", -1))):
-            y = 8 + i * 24
+            k = self._k
+            y = 8 + i * 24 * k
             nom = f"zoom{i}"
-            self.create_rectangle(larg - 32, y, larg - 9, y + 23, fill="white", outline="#999999", tags=nom)
-            self.create_text(larg - 20, y + 11, text=signe, font=("Segoe UI", 12, "bold"), tags=nom)
+            self.create_rectangle(larg - 9 - 23 * k, y, larg - 9, y + 23 * k, fill="white", outline="#999999", tags=nom)
+            self.create_text(larg - 9 - 11 * k, y + 11 * k, text=signe, font=("Segoe UI", 12, "bold"), tags=nom)
             self.tag_bind(nom, "<Button-1>", lambda e, s=sens: self._zoomer(s))
         self._mentions(larg, haut)
 

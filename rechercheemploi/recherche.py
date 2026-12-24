@@ -5,7 +5,7 @@ import requests
 
 from . import geo, cv, config, pertinence, reclassement_ia
 from .models import Offre
-from .sources import francetravail, francetravail_site, adzuna, bot, choisir_service_public, meteojob
+from .sources import francetravail, francetravail_site, adzuna, bot, choisir_service_public, entreprises, meteojob
 
 
 def lire_cv(reglages: dict, journal=print) -> str:
@@ -65,6 +65,10 @@ def _sources(r: dict, mots_cles: str, depart: dict | None, stop, jours_max: int)
     if r.get("meteojob_site"):
         sources.append(("Meteojob", lambda journal: meteojob.rechercher(
             mots_cles, depart, journal=journal, stop=stop, jours_max=jours_max)))
+    for nom in entreprises.SITES:
+        if nom in (r.get("entreprises") or []):
+            sources.append((nom, lambda journal, nom=nom: entreprises.rechercher(
+                nom, mots_cles, depart, rayon, journal=journal, stop=stop, jours_max=jours_max)))
     if r.get("bot_urls"):  # un seul passage pour tous les mots-clés
         sources.append(("Bot", lambda journal: bot.rechercher(
             r["bot_urls"], mots_cles, journal=journal, stop=stop, jours_max=jours_max)))

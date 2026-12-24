@@ -19,6 +19,7 @@ Il permet de :
 
 - **chercher des offres** sur Adzuna (et France Travail pour les organismes qui ont accès à son API) à partir de mots-clés et du CV ;
 - chercher **en même temps et sans clé** sur Choisir le service public (mairies, hôpitaux, État) et Meteojob ;
+- lire **sans clé** les offres publiées par des entreprises sur leur propre site : **Lidl, Monoprix, Veolia** ;
 - lire **sans clé** une partie des offres du site France Travail (option à cocher) ;
 - **surveiller sans clé** les pages d'offres de votre choix (bot) ;
 - ouvrir la même recherche **sans compte** sur Indeed, HelloWork, LinkedIn, Welcome to the Jungle et le site France Travail ;
@@ -28,6 +29,7 @@ Il permet de :
 - voir le **trajet sur une carte**, avec les numéros de bus, métro, RER et tram, et l'ouvrir dans Google Maps ;
 - **classer** la liste en cliquant sur une colonne, **filtrer par score** (couleur du rouge au vert foncé), **masquer**
   une offre sans la perdre ;
+- garder des **favoris ★**, choisir les **colonnes** affichées, passer en **mode sombre** ;
 - **fusionner les doublons** (la même offre vue sur plusieurs sites), en gardant la version la plus complète ;
 - **exporter en Excel** (tableau filtrable, colonnes *Score* et *Pourquoi*, liens cliquables) ;
 - **vérifier si les offres existent toujours** ;
@@ -61,7 +63,7 @@ Un compte ou une adresse e-mail ne sert qu'**au moment de postuler**.
 ## Sites lus sans clé
 
 **Choisir le service public** et **Meteojob** autorisent la lecture automatique de leurs offres : ils sont activés
-d'office (à décocher dans *Paramètres → Autres sites publics*). Toutes les sources sont lues en même temps ; avec les
+d'office (à décocher dans *Paramètres → Sites d'offres*). Toutes les sources sont lues en même temps ; avec les
 pauses de politesse, comptez 1 à 2 minutes. Une source en panne n'arrête pas les autres.
 
 - 15 pages au plus par site et par recherche. Les fiches du service public sont gardées 15 jours : relancer la recherche
@@ -70,6 +72,17 @@ pauses de politesse, comptez 1 à 2 minutes. Une source en panne n'arrête pas l
 - Les offres restent sur votre PC, pour votre usage personnel.
 - HelloWork, Indeed, LinkedIn et Welcome to the Jungle refusent les robots. Cochez **« Les ouvrir aussi à chaque
   recherche »** pour que leur page de résultats s'ouvre dans votre navigateur.
+
+### Sites d'entreprises
+
+**Lidl**, **Monoprix** et **Veolia** laissent les robots lire leurs offres. Le programme n'ouvre que celles qui sont dans
+votre rayon et en rapport avec vos mots-clés (15 pages au plus par site, 10 pour Monoprix qui demande 10 secondes entre
+deux pages). Une annonce plus ancienne mais encore en ligne et mise à jour récemment est gardée, jusqu'à 6 mois après sa
+publication. À décocher dans *Paramètres → Sites d'offres*.
+
+Vérifiés en décembre 2026 et **non ajoutés** : SNCF, Société Générale et Orange (leurs conditions interdisent de copier
+les offres), Carrefour, BNP Paribas et Safran (refusent les robots), SmartRecruiters (robots.txt), L'Oréal
+(conditions impossibles à lire), AP-HP (le site ne donne au robot que ses 20 premières offres).
 
 ## Carte, score et classement
 
@@ -90,7 +103,7 @@ pauses de politesse, comptez 1 à 2 minutes. Une source en panne n'arrête pas l
 
 Les offres arrivent dans le programme grâce à **Adzuna** (gratuit, ouvert aux particuliers) :
 
-1. Dans **Paramètres → Sources d'offres**, cliquez sur **« Comment obtenir ma clé Adzuna ? »** et suivez les étapes
+1. Dans **Paramètres → Sites d'offres**, cliquez sur **« Comment obtenir ma clé Adzuna ? »** et suivez les étapes
    (inscription sur developer.adzuna.com, choisir *Personal job search*).
 2. Collez l'*App ID* et l'*App Key*, cliquez sur **« Tester ma clé Adzuna »**, puis **Enregistrer les paramètres**.
 
@@ -102,7 +115,7 @@ jours) environ 5. Le quota restant s'affiche sous « Lancer la recherche ».
 
 ## France Travail sans clé (site public)
 
-Dans **Paramètres → France Travail (site public, sans clé)**, cochez la case puis **Enregistrer les paramètres**.
+Dans **Paramètres → Sites d'offres**, partie *France Travail (site public, sans clé)*, cochez la case puis **Enregistrer les paramètres**.
 L'option est désactivée par défaut, et ignorée si vous avez une clé API France Travail.
 
 - France Travail interdit aux robots la recherche par mots-clés. Le programme lit donc les **pages métier** que le
@@ -121,7 +134,7 @@ L'option est désactivée par défaut, et ignorée si vous avez une clé API Fra
   puis les compétences demandées par l'offre que vous avez. Le résumé de l'offre dit **pourquoi**, et ce qui manque.
 - Sans mots-clés, le bouton « Lancer la recherche » propose les métiers de votre CV, modifiables.
 - **Mots à exclure du titre** (colonne de gauche) : par exemple `commercial; nuit`.
-- **Paramètres → Pertinence des offres** : curseur *Pertinence minimale* (40 par défaut). Les offres en dessous sont
+- **Paramètres → Pertinence** : curseur *Pertinence minimale* (40 par défaut). Les offres en dessous sont
   **masquées, pas supprimées** : le lien « X offres écartées (voir) » au-dessus de la liste les affiche en gris.
   Après avoir changé de CV, cliquez sur *Recalculer les scores*.
 - Synonymes et compétences : le programme connaît les métiers courants, au féminin comme au masculin
@@ -133,7 +146,7 @@ L'option est désactivée par défaut, et ignorée si vous avez une clé API Fra
 
 ## Bot : surveiller des pages sans clé
 
-Dans **Paramètres → Bot : pages d'offres à surveiller**, collez une adresse par ligne (page « Recrutement » d'une
+Dans **Paramètres → Sites d'offres**, partie *Bot*, collez une adresse par ligne (page « Recrutement » d'une
 entreprise, d'une mairie, d'un hôpital…), puis **Enregistrer les paramètres**. Le bot est alors utilisé à chaque
 recherche, seul ou en plus d'Adzuna.
 
@@ -155,9 +168,23 @@ recherche, seul ou en plus d'Adzuna.
 
 Tout se colle dans l'onglet **Paramètres**.
 
+## Raccourcis
+
+| Touche | Effet |
+|---|---|
+| F5 | lancer la recherche |
+| Ctrl + F | filtrer la liste |
+| Entrée | ouvrir l'offre sur son site |
+| F | ajouter aux favoris ou retirer |
+| Suppr, puis Ctrl + Z | masquer l'offre, annuler |
+| Clic droit | toutes les actions sur une offre ; sur les titres de colonnes : choisir les colonnes |
+
+Les critères moins courants (trajet, transport, salaire, mots exclus) sont sous **▸ Plus de critères** ; ceux qui sont
+actifs restent résumés juste en dessous. Un favori reste toujours visible, même sous la pertinence minimale.
+
 ## Recherche automatique chaque matin
 
-Dans **Paramètres → Recherche automatique chaque jour**, choisir l'heure puis cliquer sur *Activer*.
+Dans **Paramètres → Recherche automatique**, choisir l'heure puis cliquer sur *Activer*.
 Windows lance alors la recherche tout seul (tâche planifiée « RechercheEmploi - recherche du matin »),
 avec les derniers critères de l'onglet *Recherche*. Si le PC est éteint à cette heure-là, la recherche se fait
 au démarrage suivant. Une petite fenêtre s'affiche en bas à droite **seulement s'il y a de nouvelles offres au-dessus
@@ -198,10 +225,12 @@ rechercheemploi/
   sources/bot.py              pages publiques choisies par l'utilisateur (robots.txt, JSON-LD JobPosting)
   sources/choisir_service_public.py  offres de la fonction publique (sans clé)
   sources/meteojob.py         offres Meteojob (sans clé)
+  sources/entreprises.py      sites de recrutement de Lidl, Monoprix et Veolia (sans clé)
   sources/linkedin.py         lecture des alertes e-mail et des liens collés
   itineraire.py               trajet détaillé : lignes et tracé (Transitous / OSRM)
   carte.py                    carte OpenStreetMap dans la fenêtre
-  couleurs.py, widgets.py     couleur du score ; filtre de score, bulle d'aide, tri
+  theme.py                    mode clair ou sombre, netteté selon l'agrandissement de Windows
+  couleurs.py, widgets.py     couleur du score ; filtre de score, bulle d'aide, page défilante, tri
   cache.py                    réponses déjà reçues (SQLite) et compteur d'appels par jour
   geo.py                      géocodage (Base Adresse Nationale) + temps de trajet (OSRM / Navitia)
   cv.py                       lecture du CV (PDF/Word)

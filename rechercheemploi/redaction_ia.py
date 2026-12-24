@@ -52,7 +52,7 @@ def rediger(o: Offre, reglages: dict, texte_cv: str, client=None) -> str:
     cle = (reglages.get("anthropic_api_key") or "").strip()
     if client is None:
         if not cle:
-            raise ErreurIA("Ajoutez votre clé Anthropic dans Paramètres > Lettre rédigée par l'IA.")
+            raise ErreurIA("Ajoutez votre clé Anthropic dans Paramètres > IA.")
         import anthropic
         client = anthropic.Anthropic(api_key=cle, timeout=120)
     try:
