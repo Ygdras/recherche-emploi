@@ -134,7 +134,7 @@ def test_sources_en_parallele(monkeypatch):
     monkeypatch.setattr(recherche.meteojob, "rechercher", rapide)
     monkeypatch.setattr(recherche.bot, "rechercher", panne)
     messages = []
-    r = {**config.DEFAULTS, "mots_cles": "secrétaire", "bot_urls": ["https://exemple.fr"]}
+    r = {**config.DEFAULTS, "mots_cles": "secrétaire", "bot_urls": ["https://exemple.fr"], "entreprises": []}
     assert {o.titre for o in recherche.lancer(r, journal=messages.append)} == {"Secrétaire A", "Secrétaire B"}
     assert "[Meteojob] 2 offres" in messages and any(m.startswith("[Bot] ✖") for m in messages)
 

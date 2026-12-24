@@ -52,6 +52,7 @@ DEFAULTS = {
     "ft_site": False,  # pages publiques de France Travail, sans clé
     "csp_site": True,        # Choisir le service public, sans clé
     "meteojob_site": True,   # Meteojob, sans clé
+    "entreprises": ["Lidl", "Monoprix", "Veolia"],  # sites de recrutement lus sans clé (sources/entreprises.py)
     "ouvrir_sites": False,   # ouvre aussi Indeed, HelloWork… dans le navigateur à chaque recherche
     "bot_urls": [],
     "mots_exclus": "",          # mots qui écartent une offre s'ils sont dans son titre
@@ -122,7 +123,8 @@ def resume_criteres(r: dict) -> str:
 
 def source_configuree(r: dict) -> bool:
     """Au moins une source d'offres est remplie (clé, site public ou pages à surveiller par le bot)."""
-    return any(r.get(c) for c in ("ft_client_id", "adzuna_app_id", "ft_site", "csp_site", "meteojob_site", "bot_urls"))
+    return any(r.get(c) for c in ("ft_client_id", "adzuna_app_id", "ft_site", "csp_site", "meteojob_site", "entreprises",
+                                  "bot_urls"))
 
 
 def fourchette_annuelle(r: dict) -> tuple[float, float]:

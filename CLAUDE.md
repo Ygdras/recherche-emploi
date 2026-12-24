@@ -45,6 +45,9 @@
     robots.txt autorise la recherche. Navigation par `bot._Navigateur` (robots.txt, 3 s, 15 pages au plus par site,
     arrêt au premier refus). HelloWork, Welcome to the Jungle, Indeed et LinkedIn : seulement des onglets ouverts dans
     le navigateur (`liens.py`), jamais pendant la recherche du matin ;
+  - `sources/entreprises.py` (Lidl, Monoprix, Veolia ; cochées par défaut, voulues par l'utilisateur) : mêmes règles, à
+    partir du sitemap. N'ajouter une entreprise qu'après avoir lu son robots.txt **et** ses conditions d'utilisation
+    (la SNCF, Société Générale et Orange l'interdisent alors que leur robots.txt l'autorise) ;
   - Transitous (`itineraire.py`) : un appel seulement pour l'offre affichée, jamais pour toute la liste ; cache,
     `APPELS_JOUR` (leur limite : 720), User-Agent avec le lien du dépôt, lien vers leurs sources, code sous licence libre ;
   - tuiles OpenStreetMap (`carte.py`) : mention visible, cache de 7 jours, 2 téléchargements à la fois, rien d'avance ;

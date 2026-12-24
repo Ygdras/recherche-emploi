@@ -5,7 +5,7 @@ from dataclasses import dataclass, field, asdict
 @dataclass
 class Offre:
     source: str            # "France Travail", "France Travail (site)", "Adzuna", "Meteojob", "Service public",
-                           # "LinkedIn", "Bot", "Manuel"
+                           # "LinkedIn", "Bot", "Manuel", ou une entreprise ("Lidl"…)
     source_id: str
     titre: str
     entreprise: str = ""

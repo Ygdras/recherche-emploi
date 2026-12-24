@@ -104,6 +104,8 @@ def test_parametres_enregistres_depuis_toutes_les_pages(app, monkeypatch):
     for cle, v in {"nom": "Test", "smtp_port": "465", "ia_appels_max": "3", "anthropic_api_key": "k"}.items():
         app.v_p[cle].set(v)
     app.v_ft_site.set(True)
+    app.v_entreprises["Lidl"].set(False)
     app._sauver()
     r = config.load()
+    assert r["entreprises"] == ["Monoprix", "Veolia"]
     assert (r["nom"], r["smtp_port"], r["ia_appels_max"], r["anthropic_api_key"], r["ft_site"]) == ("Test", 465, 3, "k", True)

@@ -164,7 +164,7 @@ def test_recherche_avec_le_bot_seul(monkeypatch):
     offre = Offre(source="Bot", source_id="1", titre="a", contrat="CDI")
     monkeypatch.setattr(bot, "rechercher", lambda urls, mots, **k: vu.append((urls, mots, k["jours_max"])) or [offre])
     r = dict(config.DEFAULTS, mots_cles="accueil ; secrétaire", bot_urls=["https://acme.fr"], csp_site=False,
-             meteojob_site=False)
+             meteojob_site=False, entreprises=[])
     assert [o.titre for o in recherche.lancer(r, journal=lambda m: None, jours_max=3)] == ["a"]
     assert vu == [(["https://acme.fr"], "accueil ; secrétaire", 3)]  # un seul passage pour tous les mots-clés
     with pytest.raises(ValueError, match="Aucune source"):

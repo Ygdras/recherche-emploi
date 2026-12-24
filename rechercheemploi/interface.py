@@ -14,12 +14,13 @@ from . import config, candidature, excel, recherche, verification, cv, automatiq
     couleurs, itineraire, theme, __version__
 from .carte import Carte
 from .models import Offre
-from .sources import linkedin, francetravail, francetravail_site, adzuna, bot, choisir_service_public, meteojob
+from .sources import linkedin, francetravail, francetravail_site, adzuna, bot, choisir_service_public, entreprises, meteojob
 from .stockage import Stockage, STATUTS
 from .widgets import FiltreScore, InfoBulle, PageDefilante, ordonner, repartir
 
 # ces sources ne donnent que la commune : le trajet s'arrête à son centre
-COMMUNE_SEULE = (francetravail_site.SOURCE, choisir_service_public.SOURCE, meteojob.SOURCE, "Manuel", "LinkedIn")
+COMMUNE_SEULE = (francetravail_site.SOURCE, choisir_service_public.SOURCE, meteojob.SOURCE, *entreprises.SITES, "Manuel",
+                 "LinkedIn")
 DECROISSANT_D_ABORD = ("score", "salaire", "publiee", "candidature", "relance")  # premier clic : le meilleur ou le plus récent
 
 # liste des offres : {colonne: (nom, largeur minimale, part de la place restante)}
@@ -1454,6 +1455,18 @@ class App(tk.Tk):
             "ils s'ouvrent dans votre navigateur (onglet Recherche).")).grid(row=2, column=0, columnspan=3, sticky="w",
                                                                               pady=(4, 0))
 
+        s = section("Sites d'entreprises (sans clé)")
+        self.v_entreprises = {nom: tk.BooleanVar(value=nom in self.reglages["entreprises"]) for nom in entreprises.SITES}
+        cases = ttk.Frame(s)
+        cases.grid(row=0, column=0, columnspan=3, sticky="w")
+        for nom, v in self.v_entreprises.items():
+            ttk.Checkbutton(cases, text=nom, variable=v).pack(side="left", padx=(0, self._px(16)))
+        ttk.Label(s, wraplength=self._px(900), justify="left", text=(
+            "Offres lues directement sur le site de recrutement de l'entreprise, seulement dans votre rayon et en rapport "
+            "avec vos mots-clés. Votre adresse de départ est nécessaire. Le programme s'arrête si un site refuse les "
+            "robots. Pour une autre entreprise, collez l'adresse de sa page d'offres dans le bot, plus bas.")).grid(
+            row=1, column=0, columnspan=3, sticky="w", pady=(4, 0))
+
         s = section("France Travail (site public, sans clé)")
         self.v_ft_site = tk.BooleanVar(value=bool(self.reglages.get("ft_site")))
         ttk.Checkbutton(s, text="Lire aussi les offres du site France Travail", variable=self.v_ft_site).grid(
@@ -1726,6 +1739,7 @@ class App(tk.Tk):
         self.reglages["bot_urls"] = bot_urls
         self.reglages["ft_site"] = self.v_ft_site.get()
         self.reglages["csp_site"], self.reglages["meteojob_site"] = self.v_csp.get(), self.v_meteojob.get()
+        self.reglages["entreprises"] = [nom for nom, v in self.v_entreprises.items() if v.get()]
         self.reglages["seuil_pertinence"] = self.v_seuil.get()
         self.reglages["ia_reclasser"] = self.v_ia_tri.get()
         self.reglages["lettre_modele"] = self.txt_modele.get("1.0", "end").rstrip() + "\n"

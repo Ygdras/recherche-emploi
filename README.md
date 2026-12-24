@@ -19,6 +19,7 @@ Il permet de :
 
 - **chercher des offres** sur Adzuna (et France Travail pour les organismes qui ont accès à son API) à partir de mots-clés et du CV ;
 - chercher **en même temps et sans clé** sur Choisir le service public (mairies, hôpitaux, État) et Meteojob ;
+- lire **sans clé** les offres publiées par des entreprises sur leur propre site : **Lidl, Monoprix, Veolia** ;
 - lire **sans clé** une partie des offres du site France Travail (option à cocher) ;
 - **surveiller sans clé** les pages d'offres de votre choix (bot) ;
 - ouvrir la même recherche **sans compte** sur Indeed, HelloWork, LinkedIn, Welcome to the Jungle et le site France Travail ;
@@ -71,6 +72,17 @@ pauses de politesse, comptez 1 à 2 minutes. Une source en panne n'arrête pas l
 - Les offres restent sur votre PC, pour votre usage personnel.
 - HelloWork, Indeed, LinkedIn et Welcome to the Jungle refusent les robots. Cochez **« Les ouvrir aussi à chaque
   recherche »** pour que leur page de résultats s'ouvre dans votre navigateur.
+
+### Sites d'entreprises
+
+**Lidl**, **Monoprix** et **Veolia** laissent les robots lire leurs offres. Le programme n'ouvre que celles qui sont dans
+votre rayon et en rapport avec vos mots-clés (15 pages au plus par site, 10 pour Monoprix qui demande 10 secondes entre
+deux pages). Une annonce plus ancienne mais encore en ligne et mise à jour récemment est gardée, jusqu'à 6 mois après sa
+publication. À décocher dans *Paramètres → Sites d'offres*.
+
+Vérifiés en décembre 2026 et **non ajoutés** : SNCF, Société Générale et Orange (leurs conditions interdisent de copier
+les offres), Carrefour, BNP Paribas et Safran (refusent les robots), SmartRecruiters (robots.txt), L'Oréal
+(conditions impossibles à lire), AP-HP (le site ne donne au robot que ses 20 premières offres).
 
 ## Carte, score et classement
 
@@ -213,6 +225,7 @@ rechercheemploi/
   sources/bot.py              pages publiques choisies par l'utilisateur (robots.txt, JSON-LD JobPosting)
   sources/choisir_service_public.py  offres de la fonction publique (sans clé)
   sources/meteojob.py         offres Meteojob (sans clé)
+  sources/entreprises.py      sites de recrutement de Lidl, Monoprix et Veolia (sans clé)
   sources/linkedin.py         lecture des alertes e-mail et des liens collés
   itineraire.py               trajet détaillé : lignes et tracé (Transitous / OSRM)
   carte.py                    carte OpenStreetMap dans la fenêtre

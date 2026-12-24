@@ -9,6 +9,8 @@ from datetime import datetime, timedelta
 
 import requests
 
+from . import cache
+
 USER_AGENT = "RechercheEmploi/1.0 (usage personnel)"
 _cache: dict = {}
 _OSRM = {"Voiture": "routed-car", "Vélo": "routed-bike", "À pied": "routed-foot"}
@@ -52,6 +54,24 @@ def commune(nom: str, departement: str) -> dict | None:
                 break
         _cache[cle] = res
     return _cache[cle]
+
+
+def communes(departement: str) -> list[dict]:
+    """[{nom, lat, lon, region}] de toutes les communes d'un département (liste officielle), ou [] si pas de réponse."""
+    cle = f"communes|{departement}"
+    connues = cache.lire(cle, 50 * 86400)
+    if connues:
+        return connues
+    try:
+        r = requests.get(f"https://geo.api.gouv.fr/departements/{departement}/communes",
+                         params={"fields": "nom,centre,region"}, timeout=20)
+        res = [{"nom": c["nom"], "lat": c["centre"]["coordinates"][1], "lon": c["centre"]["coordinates"][0],
+                "region": (c.get("region") or {}).get("nom", "")} for c in (r.json() if r.ok else []) if c.get("centre")]
+    except (requests.RequestException, ValueError, KeyError, TypeError, IndexError):
+        return []
+    if res:
+        cache.ecrire(cle, res)
+    return res
 
 
 def departements_autour(depart: dict, rayon_km: float) -> list[str]:
